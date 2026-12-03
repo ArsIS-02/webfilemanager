@@ -7,7 +7,7 @@ const translations = {
   ru: {
     loginTitle: "Вход в WebFileManager", loginSubtitle: "Файлы вашего homeserver",
     username: "Имя пользователя", password: "Пароль", signIn: "Войти", signOut: "Выйти",
-    searchPlaceholder: "Поиск в текущей папке", upload: "Загрузить", newFolder: "Новая папка",
+    searchPlaceholder: "Поиск в хранилище", upload: "Загрузить", newFolder: "Новая папка",
     storage: "Хранилище", diskUsage: "Использовано", back: "Назад", forward: "Вперёд",
     up: "Вверх", refresh: "Обновить", gridView: "Сетка", listView: "Список",
     move: "Переместить", download: "Скачать", delete: "Удалить", open: "Открыть",
@@ -19,14 +19,14 @@ const translations = {
     createTitle: "Новая папка", nameLabel: "Название", create: "Создать",
     renameTitle: "Переименовать", moveTitle: "Переместить выбранное",
     destinationLabel: "Папка назначения", destinationHint: "Оставьте пустым для корня или укажите путь, например Документы/Проекты",
-    deleteTitle: "Удалить без возможности восстановления?",
-    deleteOne: "«{name}» будет удалён без возможности восстановления.",
-    deleteMany: "Выбранные элементы ({count}) будут удалены без возможности восстановления.",
+    deleteTitle: "Переместить в корзину?",
+    deleteOne: "«{name}» будет перемещён в корзину.",
+    deleteMany: "Выбранные элементы ({count}) будут перемещены в корзину.",
     invalidCredentials: "Неверное имя пользователя или пароль",
     tooManyAttempts: "Слишком много попыток. Повторите через {seconds} с.",
     networkError: "Не удалось связаться с сервером", unauthorized: "Сессия завершена. Войдите снова",
     created: "Папка создана", renamed: "Переименовано", moved: "Перемещено: {count}",
-    deleted: "Удалено: {count}", uploaded: "Загружено: {count}",
+    deleted: "Перемещено в корзину: {count}", uploaded: "Загружено: {count}",
     uploadErrors: "Некоторые файлы не загружены", exists: "Файл или папка с таким именем уже существует",
     saved: "Изменения сохранены", fileChanged: "Файл изменился на сервере. Откройте его заново перед сохранением",
     unsupportedPreview: "Предпросмотр этого типа файла не поддерживается. Файл можно скачать",
@@ -48,11 +48,22 @@ const translations = {
     noClipboard: "Буфер обмена пуст", officeTextOnly: "Показано текстовое содержимое без исходной вёрстки",
     invalidDocument: "Не удалось прочитать документ", documentTooLarge: "Документ слишком большой для предпросмотра",
     invalidImage: "Не удалось создать миниатюру", favoriteAdded: "Добавлено в избранное", favoriteRemoved: "Удалено из избранного",
+    trash: "Корзина", restore: "Восстановить", deleteForever: "Удалить навсегда", emptyTrash: "Очистить корзину",
+    trashEmpty: "Корзина пуста", trashRetention: "Элементы хранятся в корзине {days} дн.", trashKeepForever: "Автоматическая очистка корзины отключена",
+    restored: "Восстановлено: {count}", permanentlyDeleted: "Удалено навсегда: {count}", trashEmptied: "Корзина очищена",
+    permanentDeleteTitle: "Удалить без возможности восстановления?", permanentDeleteMessage: "Выбранные элементы ({count}) будут удалены навсегда.",
+    emptyTrashTitle: "Очистить корзину?", emptyTrashMessage: "Все элементы в корзине будут удалены навсегда.",
+    archive: "Архивировать", extract: "Распаковать", archiveTitle: "Создать ZIP-архив", archiveName: "Имя архива",
+    extractTitle: "Распаковать ZIP-архив", archived: "Архив создан", extracted: "Архив распакован",
+    invalidArchive: "Некорректный или небезопасный ZIP-архив", archiveTooLarge: "Архив превышает установленный лимит",
+    unsupportedSymlink: "Символические ссылки в архивах не поддерживаются", unsupportedFileType: "Тип файла не поддерживается для архивирования",
+    searchResults: "Найдено в хранилище: {count}", searchTruncated: "Показаны первые {count} результатов. Уточните запрос.",
+    noSearchResults: "Ничего не найдено", invalidQuery: "Введите поисковый запрос", invalidDestination: "Недопустимая папка назначения",
   },
   en: {
     loginTitle: "Sign in to WebFileManager", loginSubtitle: "Files on your homeserver",
     username: "Username", password: "Password", signIn: "Sign in", signOut: "Sign out",
-    searchPlaceholder: "Search current folder", upload: "Upload", newFolder: "New folder",
+    searchPlaceholder: "Search storage", upload: "Upload", newFolder: "New folder",
     storage: "Storage", diskUsage: "Used", back: "Back", forward: "Forward",
     up: "Parent folder", refresh: "Refresh", gridView: "Grid view", listView: "List view",
     move: "Move", download: "Download", delete: "Delete", open: "Open",
@@ -64,14 +75,14 @@ const translations = {
     createTitle: "New folder", nameLabel: "Name", create: "Create",
     renameTitle: "Rename", moveTitle: "Move selected items",
     destinationLabel: "Destination folder", destinationHint: "Leave empty for the root or enter a path such as Documents/Projects",
-    deleteTitle: "Delete permanently?",
-    deleteOne: "“{name}” will be permanently deleted.",
-    deleteMany: "The selected items ({count}) will be permanently deleted.",
+    deleteTitle: "Move to trash?",
+    deleteOne: "“{name}” will be moved to the trash.",
+    deleteMany: "The selected items ({count}) will be moved to the trash.",
     invalidCredentials: "Invalid username or password",
     tooManyAttempts: "Too many attempts. Try again in {seconds} s.",
     networkError: "Could not reach the server", unauthorized: "Your session ended. Sign in again",
     created: "Folder created", renamed: "Renamed", moved: "Moved: {count}",
-    deleted: "Deleted: {count}", uploaded: "Uploaded: {count}",
+    deleted: "Moved to trash: {count}", uploaded: "Uploaded: {count}",
     uploadErrors: "Some files were not uploaded", exists: "A file or folder with this name already exists",
     saved: "Changes saved", fileChanged: "The file changed on the server. Reopen it before saving",
     unsupportedPreview: "This file type cannot be previewed. You can download it instead",
@@ -93,6 +104,17 @@ const translations = {
     noClipboard: "Clipboard is empty", officeTextOnly: "Text content is shown without the original layout",
     invalidDocument: "Could not read the document", documentTooLarge: "The document is too large to preview",
     invalidImage: "Could not create thumbnail", favoriteAdded: "Added to favorites", favoriteRemoved: "Removed from favorites",
+    trash: "Trash", restore: "Restore", deleteForever: "Delete forever", emptyTrash: "Empty trash",
+    trashEmpty: "Trash is empty", trashRetention: "Items are kept in the trash for {days} days", trashKeepForever: "Automatic trash cleanup is disabled",
+    restored: "Restored: {count}", permanentlyDeleted: "Permanently deleted: {count}", trashEmptied: "Trash emptied",
+    permanentDeleteTitle: "Delete permanently?", permanentDeleteMessage: "The selected items ({count}) will be deleted forever.",
+    emptyTrashTitle: "Empty the trash?", emptyTrashMessage: "Every item in the trash will be deleted forever.",
+    archive: "Archive", extract: "Extract", archiveTitle: "Create ZIP archive", archiveName: "Archive name",
+    extractTitle: "Extract ZIP archive", archived: "Archive created", extracted: "Archive extracted",
+    invalidArchive: "Invalid or unsafe ZIP archive", archiveTooLarge: "The archive exceeds the configured limit",
+    unsupportedSymlink: "Symbolic links are not supported in archives", unsupportedFileType: "This file type cannot be archived",
+    searchResults: "Found in storage: {count}", searchTruncated: "Showing the first {count} results. Refine your query.",
+    noSearchResults: "No results found", invalidQuery: "Enter a search query", invalidDestination: "Invalid destination folder",
   },
 };
 
@@ -114,6 +136,12 @@ const errorKeys = {
   invalid_document: "invalidDocument",
   document_too_large: "documentTooLarge",
   invalid_image: "invalidImage",
+  invalid_archive: "invalidArchive",
+  archive_too_large: "archiveTooLarge",
+  unsupported_symlink: "unsupportedSymlink",
+  unsupported_file_type: "unsupportedFileType",
+  invalid_query: "invalidQuery",
+  invalid_destination: "invalidDestination",
 };
 
 const state = {
@@ -138,12 +166,14 @@ const state = {
   deletePaths: [],
   deleteItems: [],
   deleteOnSuccess: null,
+  deleteMode: "storage",
   clipboard: null,
   previewItem: null,
   previewReload: null,
   pdf: null,
   textData: null,
   uploading: false,
+  searchTruncated: false,
 };
 
 class ApiError extends Error {
@@ -363,6 +393,20 @@ function parentPath(path) {
   return parts.join("/");
 }
 
+function hasSearchQuery() {
+  return Boolean($("searchInput").value.trim());
+}
+
+function appendItemLocation(container, item) {
+  if (!hasSearchQuery()) return;
+  const location = document.createElement("div");
+  location.className = "file-location";
+  const parent = parentPath(item.path);
+  location.textContent = parent ? `${state.rootName} / ${parent}` : state.rootName;
+  location.title = location.textContent;
+  container.append(location);
+}
+
 function selectedItems() {
   return state.items.filter((item) => state.selected.has(item.path));
 }
@@ -407,8 +451,9 @@ function renderSelection() {
   $("btnCopy").disabled = count === 0;
   $("btnCut").disabled = count === 0;
   $("btnDelete").disabled = count === 0;
+  $("btnArchive").disabled = count === 0;
   $("btnPaste").disabled = !state.clipboard;
-  $("btnDownload").disabled = items.length !== 1 || items[0]?.is_dir || !items[0]?.accessible;
+  $("btnDownload").disabled = items.length !== 1 || !items[0]?.accessible;
 }
 
 function renderBreadcrumbs(breadcrumbs) {
@@ -548,6 +593,7 @@ function createFileCard(item) {
   meta.className = "file-meta";
   meta.textContent = item.is_dir ? t("folder") : formatBytes(item.size);
   card.append(iconWrap, name, meta, createSelectButton(item), createMoreButton(item));
+  appendItemLocation(card, item);
   if (item.is_symlink) {
     const badge = document.createElement("span");
     badge.className = "symlink-badge";
@@ -611,6 +657,7 @@ function createFileTable(items) {
       nameWrap.append(badge);
     }
     nameCell.append(nameWrap);
+    appendItemLocation(nameCell, item);
     const size = document.createElement("td");
     size.textContent = item.is_dir ? "—" : formatBytes(item.size);
     const modified = document.createElement("td");
@@ -632,7 +679,17 @@ function renderFiles() {
   const container = $("filesView");
   container.replaceChildren();
   $("emptyState").hidden = state.items.length !== 0;
+  $("emptyState").querySelector("h2").textContent = hasSearchQuery() ? t("noSearchResults") : t("emptyTitle");
+  $("emptyState").querySelector("p").textContent = hasSearchQuery() ? "" : t("emptyText");
   if (!state.items.length) return;
+  if (hasSearchQuery()) {
+    const notice = document.createElement("div");
+    notice.className = "search-results-notice";
+    notice.textContent = state.searchTruncated
+      ? t("searchTruncated", { count: state.items.length })
+      : t("searchResults", { count: state.items.length });
+    container.append(notice);
+  }
   if (state.view === "grid") {
     const grid = document.createElement("div");
     grid.className = "file-grid";
@@ -659,16 +716,19 @@ async function loadFiles(path = state.path) {
     const query = $("searchInput").value.trim();
     const params = new URLSearchParams({ path, sort: state.sort, order: state.order });
     if (query) params.set("q", query);
-    const data = await request(`/files?${params}`);
+    const data = await request(`${query ? "/search" : "/files"}?${params}`);
     if (id !== state.requestId) return;
     state.path = data.current_path;
     state.items = data.items;
+    state.searchTruncated = Boolean(data.truncated);
     state.selected.clear();
     state.lastSelectedIndex = null;
     renderBreadcrumbs(data.breadcrumbs);
     renderFiles();
     renderSelection();
-    $("statusItems").textContent = t("itemsCount", { count: data.items.length });
+    $("statusItems").textContent = query
+      ? t("searchResults", { count: data.items.length })
+      : t("itemsCount", { count: data.items.length });
     updateNavigation();
   } catch (error) {
     if (state.auth) toastError(error);
@@ -678,7 +738,8 @@ async function loadFiles(path = state.path) {
 }
 
 async function navigate(path) {
-  if (path === state.path && state.items.length) return;
+  if (path === state.path && state.items.length && !hasSearchQuery()) return;
+  $("searchInput").value = "";
   state.history = state.history.slice(0, state.historyIndex + 1);
   if (state.history[state.historyIndex] !== path) state.history.push(path);
   state.historyIndex = state.history.length - 1;
@@ -718,7 +779,9 @@ function showContextMenu(item, x, y) {
   const menu = $("contextMenu");
   menu.hidden = false;
   $("ctxOpen").disabled = !item.accessible;
-  $("ctxDownload").disabled = item.is_dir || !item.accessible;
+  $("ctxDownload").disabled = !item.accessible;
+  $("ctxArchive").disabled = !item.accessible;
+  $("ctxExtract").hidden = item.is_dir || item.ext !== ".zip" || !item.accessible;
   const width = menu.offsetWidth;
   const height = menu.offsetHeight;
   menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - width - 8))}px`;
@@ -738,10 +801,10 @@ function openItem(item) {
 }
 
 function downloadItem(item) {
-  if (!item || item.is_dir || !item.accessible) return;
+  if (!item || !item.accessible) return;
   const link = document.createElement("a");
   link.href = `/api/download?path=${encodeURIComponent(item.path)}`;
-  link.download = item.name;
+  link.download = item.is_dir ? `${item.name}.zip` : item.name;
   document.body.append(link);
   link.click();
   link.remove();
@@ -763,7 +826,7 @@ function openInputModal(mode, item = null) {
   state.inputItem = item;
   $("inputError").hidden = true;
   const input = $("inputValue");
-  input.required = !["move", "copy"].includes(mode);
+  input.required = !["move", "copy", "extract"].includes(mode);
   if (mode === "mkdir") {
     $("inputTitle").textContent = t("createTitle");
     $("inputLabel").textContent = t("nameLabel");
@@ -782,6 +845,18 @@ function openInputModal(mode, item = null) {
     $("inputConfirm").textContent = t("copy");
     $("inputHint").textContent = t("destinationHint");
     input.value = item?.defaultDestination || "";
+  } else if (mode === "archive") {
+    $("inputTitle").textContent = t("archiveTitle");
+    $("inputLabel").textContent = t("archiveName");
+    $("inputConfirm").textContent = t("archive");
+    $("inputHint").textContent = "";
+    input.value = item?.defaultName || "archive.zip";
+  } else if (mode === "extract") {
+    $("inputTitle").textContent = t("extractTitle");
+    $("inputLabel").textContent = t("destinationLabel");
+    $("inputConfirm").textContent = t("extract");
+    $("inputHint").textContent = t("destinationHint");
+    input.value = item?.defaultDestination || "";
   } else {
     $("inputTitle").textContent = t("moveTitle");
     $("inputLabel").textContent = t("destinationLabel");
@@ -797,6 +872,18 @@ function openInputModal(mode, item = null) {
       input.setSelectionRange(0, dot > 0 ? dot : item.name.length);
     }
   }, 0);
+}
+
+function archiveItems(paths = [...state.selected]) {
+  if (!paths.length) return;
+  const items = state.items.filter((item) => paths.includes(item.path));
+  const defaultName = items.length === 1 ? `${items[0].name}.zip` : "archive.zip";
+  openInputModal("archive", { paths, destination: state.path, defaultName });
+}
+
+function extractItem(item) {
+  if (!item || item.ext !== ".zip") return;
+  openInputModal("extract", { path: item.path, defaultDestination: state.path });
 }
 
 async function submitInput(event) {
@@ -820,6 +907,12 @@ async function submitInput(event) {
     } else if (mode === "copy") {
       if (item?.far) await farOperation("copy", value);
       else await copyItems([...state.selected], value);
+    } else if (mode === "archive") {
+      await request("/archive", { method: "POST", json: { paths: item.paths, destination: item.destination, name: value } });
+      toast(t("archived"));
+    } else if (mode === "extract") {
+      await request("/extract", { method: "POST", json: { path: item.path, destination: value } });
+      toast(t("extracted"));
     }
     closeModal($("inputModal"));
     if (item?.far) await refreshFarPanels();
@@ -840,11 +933,13 @@ async function moveItems(paths, destination) {
 
 function confirmDelete(paths, items = selectedItems(), onSuccess = null) {
   if (!paths.length) return;
+  state.deleteMode = "storage";
   state.deletePaths = paths;
   state.deleteItems = items;
   state.deleteOnSuccess = onSuccess;
   $("confirmError").hidden = true;
   $("confirmTitle").textContent = t("deleteTitle");
+  $("confirmAction").textContent = t("delete");
   $("confirmMessage").textContent = paths.length === 1
     ? t("deleteOne", { name: items[0]?.name || paths[0] })
     : t("deleteMany", { count: paths.length });
@@ -855,11 +950,27 @@ async function deleteConfirmed() {
   $("confirmAction").disabled = true;
   $("confirmError").hidden = true;
   try {
-    const data = await request("/delete", { method: "DELETE", json: { paths: state.deletePaths } });
-    closeModal($("confirmModal"));
-    toast(t("deleted", { count: data.deleted }));
-    if (state.deleteOnSuccess) await state.deleteOnSuccess();
-    else await loadFiles(state.path);
+    if (state.deleteMode === "trashDelete") {
+      const data = await request("/trash/delete", { method: "POST", json: { ids: state.deletePaths } });
+      closeModal($("confirmModal"));
+      toast(t("permanentlyDeleted", { count: data.deleted }));
+    } else if (state.deleteMode === "trashEmpty") {
+      await request("/trash", { method: "DELETE" });
+      closeModal($("confirmModal"));
+      toast(t("trashEmptied"));
+    } else {
+      const data = await request("/delete", { method: "DELETE", json: { paths: state.deletePaths } });
+      closeModal($("confirmModal"));
+      toast(t("deleted", { count: data.deleted }));
+    }
+    if (state.deleteMode === "storage") {
+      if (state.deleteOnSuccess) await state.deleteOnSuccess();
+      else await loadFiles(state.path);
+    } else {
+      await loadTrash();
+      if (typeof isFarMode === "function" && isFarMode()) await refreshFarPanels();
+      else await loadFiles(state.path);
+    }
   } catch (error) {
     $("confirmError").textContent = errorText(error);
     $("confirmError").hidden = false;
@@ -1247,10 +1358,13 @@ function bindEvents() {
   $("confirmAction").addEventListener("click", deleteConfirmed);
   $("btnMove").addEventListener("click", () => openInputModal("move"));
   $("btnDelete").addEventListener("click", () => confirmDelete([...state.selected]));
+  $("btnArchive").addEventListener("click", () => archiveItems());
   $("btnDownload").addEventListener("click", () => downloadItem(selectedItems()[0]));
   $("btnClearSelection").addEventListener("click", () => setSelection([]));
   $("ctxOpen").addEventListener("click", () => { const item = state.contextItem; hideContextMenu(); openItem(item); });
   $("ctxDownload").addEventListener("click", () => { const item = state.contextItem; hideContextMenu(); downloadItem(item); });
+  $("ctxArchive").addEventListener("click", () => { hideContextMenu(); archiveItems(); });
+  $("ctxExtract").addEventListener("click", () => { const item = state.contextItem; hideContextMenu(); extractItem(item); });
   $("ctxRename").addEventListener("click", () => { const item = state.contextItem; hideContextMenu(); openInputModal("rename", item); });
   $("ctxMove").addEventListener("click", () => { hideContextMenu(); openInputModal("move"); });
   $("ctxDelete").addEventListener("click", () => { hideContextMenu(); confirmDelete([...state.selected]); });

@@ -87,7 +87,7 @@
       </a>
       <label class="search-box">
         <svg class="icon"><use href="#i-search"></use></svg>
-        <input id="searchInput" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Поиск в текущей папке" autocomplete="off">
+        <input id="searchInput" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Поиск в хранилище" autocomplete="off">
         <kbd>/</kbd>
       </label>
       <div class="topbar-actions">
@@ -110,6 +110,7 @@
         <nav class="sidebar-nav" aria-label="Storage">
           <p class="sidebar-label" data-i18n="storage">Хранилище</p>
           <button class="sidebar-item active" id="rootLink" type="button"><svg class="icon"><use href="#i-home"></use></svg><span id="rootName">Files</span></button>
+          <button class="sidebar-item" id="trashLink" type="button"><svg class="icon"><use href="#i-trash"></use></svg><span data-i18n="trash">Корзина</span></button>
         </nav>
         <div class="sidebar-group" id="favoriteSection" hidden>
           <p class="sidebar-label" data-i18n="favorites">Избранное</p>
@@ -125,7 +126,7 @@
             <div class="storage-track"><div class="storage-fill" id="storageFill"></div></div>
             <p class="muted small" id="storageText">—</p>
           </div>
-          <p class="version">WebFileManager 3.0</p>
+          <p class="version">WebFileManager 3.1</p>
         </div>
       </aside>
       <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close menu" hidden></button>
@@ -153,6 +154,7 @@
             <button class="button compact secondary" id="btnCopy" type="button"><svg class="icon"><use href="#i-copy"></use></svg><span data-i18n="copy">Копировать</span></button>
             <button class="button compact secondary" id="btnCut" type="button"><svg class="icon"><use href="#i-move"></use></svg><span data-i18n="cut">Вырезать</span></button>
             <button class="button compact secondary" id="btnMove" type="button"><svg class="icon"><use href="#i-move"></use></svg><span data-i18n="move">Переместить</span></button>
+            <button class="button compact secondary" id="btnArchive" type="button"><svg class="icon"><use href="#i-archive"></use></svg><span data-i18n="archive">Архивировать</span></button>
             <button class="button compact secondary" id="btnDownload" type="button"><svg class="icon"><use href="#i-download"></use></svg><span data-i18n="download">Скачать</span></button>
             <button class="button compact danger" id="btnDelete" type="button"><svg class="icon"><use href="#i-trash"></use></svg><span data-i18n="delete">Удалить</span></button>
             <button class="icon-button" id="btnClearSelection" type="button" aria-label="Clear selection" title="Clear selection"><svg class="icon"><use href="#i-x"></use></svg></button>
@@ -227,6 +229,8 @@
   <div class="context-menu" id="contextMenu" role="menu" hidden>
     <button id="ctxOpen" type="button" role="menuitem"><svg class="icon"><use href="#i-eye"></use></svg><span data-i18n="open">Открыть</span></button>
     <button id="ctxDownload" type="button" role="menuitem"><svg class="icon"><use href="#i-download"></use></svg><span data-i18n="download">Скачать</span></button>
+    <button id="ctxArchive" type="button" role="menuitem"><svg class="icon"><use href="#i-archive"></use></svg><span data-i18n="archive">Архивировать</span></button>
+    <button id="ctxExtract" type="button" role="menuitem" hidden><svg class="icon"><use href="#i-upload"></use></svg><span data-i18n="extract">Распаковать</span></button>
     <button id="ctxFavorite" type="button" role="menuitem"><svg class="icon"><use href="#i-star"></use></svg><span data-i18n="addFavorite">В избранное</span></button>
     <div class="menu-separator"></div>
     <button id="ctxCopy" type="button" role="menuitem"><svg class="icon"><use href="#i-copy"></use></svg><span data-i18n="copy">Копировать</span></button>
@@ -288,6 +292,22 @@
         <label class="field"><span data-i18n="density">Плотность списка</span><select id="settingDensity"><option value="comfortable" data-i18n="comfortable">Обычная</option><option value="compact" data-i18n="compact">Компактная</option></select></label>
       </div>
       <footer class="modal-footer"><button class="button primary modal-cancel" type="button" data-i18n="done">Готово</button></footer>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="trashModal" hidden>
+    <section class="modal trash-modal" role="dialog" aria-modal="true" aria-labelledby="trashTitle">
+      <header class="modal-header"><h2 id="trashTitle" data-i18n="trash">Корзина</h2><button class="icon-button modal-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button></header>
+      <div class="modal-body trash-body">
+        <div class="trash-actions">
+          <button class="button compact secondary" id="btnRestoreTrash" type="button" disabled><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="restore">Восстановить</span></button>
+          <button class="button compact danger" id="btnDeleteTrash" type="button" disabled><svg class="icon"><use href="#i-trash"></use></svg><span data-i18n="deleteForever">Удалить навсегда</span></button>
+        </div>
+        <p class="muted small" id="trashRetention"></p>
+        <div class="trash-list" id="trashList"></div>
+        <div class="empty-state" id="trashEmpty" hidden><svg class="empty-icon"><use href="#i-trash"></use></svg><h3 data-i18n="trashEmpty">Корзина пуста</h3></div>
+      </div>
+      <footer class="modal-footer"><button class="button danger" id="btnEmptyTrash" type="button" data-i18n="emptyTrash">Очистить корзину</button><span class="status-spacer"></span><button class="button secondary modal-cancel" type="button" data-i18n="done">Готово</button></footer>
     </section>
   </div>
 

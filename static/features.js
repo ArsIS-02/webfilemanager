@@ -19,6 +19,12 @@ function storedValue(key, fallback) {
 
 state.settings = { ...featureDefaults, ...storedValue("wfm-view-settings", {}) };
 
+const trashState = {
+  items: [],
+  selected: new Set(),
+  retentionDays: 30,
+};
+
 const featureState = {
   farEnabled: false,
   activePane: 0,
@@ -35,6 +41,92 @@ const featureState = {
   favorites: storedValue("wfm-favorites", []),
   recent: storedValue("wfm-recent", []),
 };
+
+async function openTrash() {
+  closeSidebar();
+  openModal($("trashModal"));
+  await loadTrash();
+}
+
+async function loadTrash() {
+  try {
+    const data = await request("/trash");
+    trashState.items = data.items || [];
+    trashState.retentionDays = data.retentionDays || 0;
+    trashState.selected.clear();
+    renderTrash();
+  } catch (error) {
+    toastError(error);
+  }
+}
+
+function renderTrash() {
+  const container = $("trashList");
+  container.replaceChildren();
+  $("trashEmpty").hidden = trashState.items.length !== 0;
+  container.hidden = trashState.items.length === 0;
+  $("trashRetention").textContent = trashState.retentionDays
+    ? t("trashRetention", { days: trashState.retentionDays })
+    : t("trashKeepForever");
+  $("btnRestoreTrash").disabled = trashState.selected.size === 0;
+  $("btnDeleteTrash").disabled = trashState.selected.size === 0;
+  $("btnEmptyTrash").disabled = trashState.items.length === 0;
+  for (const item of trashState.items) {
+    const row = document.createElement("div");
+    row.className = "trash-row";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = trashState.selected.has(item.id);
+    checkbox.setAttribute("aria-label", item.name);
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) trashState.selected.add(item.id);
+      else trashState.selected.delete(item.id);
+      renderTrash();
+    });
+    const info = document.createElement("div");
+    info.className = "trash-info";
+    const name = document.createElement("div");
+    name.className = "trash-name";
+    name.textContent = item.name;
+    name.title = item.name;
+    const meta = document.createElement("div");
+    meta.className = "trash-meta";
+    meta.textContent = `${state.rootName} / ${item.path} · ${item.is_dir ? t("folder") : formatBytes(item.size)}`;
+    meta.title = meta.textContent;
+    info.append(name, meta);
+    const date = document.createElement("div");
+    date.className = "trash-date";
+    date.textContent = formatDate(item.deleted);
+    row.append(checkbox, icon(item.is_dir ? "folder" : "file"), info, date);
+    container.append(row);
+  }
+}
+
+async function restoreTrashEntries() {
+  const ids = [...trashState.selected];
+  if (!ids.length) return;
+  try {
+    const data = await request("/trash/restore", { method: "POST", json: { ids } });
+    toast(t("restored", { count: data.restored.length }));
+    await loadTrash();
+    if (isFarMode()) await refreshFarPanels();
+    else await loadFiles(state.path);
+  } catch (error) {
+    toastError(error);
+  }
+}
+
+function confirmTrashDeletion(empty = false) {
+  if (!empty && !trashState.selected.size) return;
+  state.deleteMode = empty ? "trashEmpty" : "trashDelete";
+  state.deletePaths = [...trashState.selected];
+  state.deleteOnSuccess = null;
+  $("confirmError").hidden = true;
+  $("confirmTitle").textContent = t(empty ? "emptyTrashTitle" : "permanentDeleteTitle");
+  $("confirmMessage").textContent = t(empty ? "emptyTrashMessage" : "permanentDeleteMessage", { count: trashState.selected.size });
+  $("confirmAction").textContent = t(empty ? "emptyTrash" : "deleteForever");
+  openModal($("confirmModal"));
+}
 
 function farActiveIndex() {
   return featureState.activePane;
@@ -267,7 +359,7 @@ async function loadFarPanel(index, path = featureState.panels[index].path) {
     const query = index === featureState.activePane ? $("searchInput").value.trim() : "";
     const params = new URLSearchParams({ path, sort: state.sort, order: state.order });
     if (query) params.set("q", query);
-    const data = await request(`/files?${params}`);
+    const data = await request(`${query ? "/search" : "/files"}?${params}`);
     if (id !== panel.requestId) return;
     panel.path = data.current_path;
     panel.items = data.items;
@@ -375,8 +467,10 @@ function farSelectedItems() {
 function farOpenItem(item) {
   if (!item?.accessible) return;
   recordRecent(item);
-  if (item.is_dir) farNavigate(featureState.activePane, item.path);
-  else openPreview(item, () => loadFarPanel(featureState.activePane));
+  if (item.is_dir) {
+    $("searchInput").value = "";
+    farNavigate(featureState.activePane, item.path);
+  } else openPreview(item, () => loadFarPanel(featureState.activePane));
 }
 
 async function farOperation(mode, destination) {
@@ -441,6 +535,7 @@ applyTranslations = function featureApplyTranslations() {
   if (typeof featureState !== "undefined") {
     renderSidebarData();
     if (featureState.farEnabled) renderFarPanels();
+    if (!$("trashModal").hidden) renderTrash();
   }
 };
 
@@ -457,6 +552,10 @@ showContextMenu = function featureShowContextMenu(item, x, y) {
 };
 
 function bindFeatureEvents() {
+  $("trashLink").addEventListener("click", openTrash);
+  $("btnRestoreTrash").addEventListener("click", restoreTrashEntries);
+  $("btnDeleteTrash").addEventListener("click", () => confirmTrashDeletion(false));
+  $("btnEmptyTrash").addEventListener("click", () => confirmTrashDeletion(true));
   $("btnFarMode").addEventListener("click", () => {
     state.settings.farMode = !featureState.farEnabled;
     persistSettings();

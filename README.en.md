@@ -6,8 +6,10 @@ A self-hosted web file manager for a single storage directory. Built with Flask 
 
 ## Features
 
-- Grid and list views, image thumbnails, sorting, search, favorites, and recent files.
-- Upload by file picker or drag and drop; create, rename, copy, move, download, and permanently delete files and folders.
+- Grid and list views, image thumbnails, sorting, recursive search, favorites, and recent files.
+- Upload by file picker or drag and drop; create, rename, copy, move, and download files and folders.
+- Trash with restore, permanent deletion, and automatic cleanup after 30 days.
+- Create and extract ZIP archives, download folders as ZIP, and block unsafe paths and symbolic links.
 - Preview images, audio, video, text, and PDF files; edit text files with modification conflict detection.
 - Extract text from DOCX, XLSX, PPTX, ODT, and ODS documents. Office previews preserve text and table values, not the original layout.
 - Dual-panel FAR-style mode with `Tab`, arrows, `Insert`, and `F3`–`F8` shortcuts.
@@ -36,6 +38,14 @@ A self-hosted web file manager for a single storage directory. Built with Flask 
 ### Mobile version
 
 ![WebFileManager on a smartphone screen](docs/screenshots/05-mobile.png)
+
+### Recursive search
+
+![Search files across the entire storage](docs/screenshots/06-global-search.png)
+
+### Trash
+
+![Trash with file restoration](docs/screenshots/07-trash.png)
 
 ## Requirements
 
@@ -91,6 +101,9 @@ The application reads environment variables; it does not load `.env` automatical
 | `WEBFM_TRUST_PROXY` | `0` | Set to `1` only behind one trusted reverse proxy. |
 | `WEBFM_MAX_UPLOAD_BYTES` | `17179869184` | Maximum request size (16 GiB). |
 | `WEBFM_TEXT_FILE_LIMIT` | `2097152` | Maximum text preview/edit size (2 MiB). |
+| `WEBFM_TRASH_RETENTION_DAYS` | `30` | Number of days to keep trash items; `0` disables automatic cleanup. |
+| `WEBFM_ARCHIVE_MAX_BYTES` | `10737418240` | Maximum total uncompressed file size for a ZIP operation (10 GiB). |
+| `WEBFM_ARCHIVE_MAX_FILES` | `10000` | Maximum number of files in a ZIP operation. |
 
 ## Production with systemd
 
@@ -124,7 +137,7 @@ The unit binds Gunicorn to `127.0.0.1:8081`. Configure your reverse proxy to for
 - Use a strong unique password and HTTPS. Do not commit `.env` or production configuration.
 - Enable `WEBFM_TRUST_PROXY` only when requests arrive through exactly one trusted proxy; otherwise clients may spoof forwarding headers.
 - The service account needs write access to `ROOT_DIR` for uploads and file operations.
-- Deletion is permanent. Keep independent backups of important data.
+- Trash uses the `.webfm-trash` service directory and consumes storage space. Permanent deletion and emptying the trash are irreversible; keep independent backups of important data.
 - This is a single-user file manager, not a multi-tenant permission system.
 
 ## Third-party components
