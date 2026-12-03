@@ -1303,8 +1303,8 @@ function bindEvents() {
   });
   $("btnUpload").addEventListener("click", () => $("filePicker").click());
   $("filePicker").addEventListener("change", () => uploadFiles($("filePicker").files));
-  $("inputForm").addEventListener("submit", submitInput);
-  $("confirmAction").addEventListener("click", deleteConfirmed);
+  $("inputForm").addEventListener("submit", (event) => submitInput(event));
+  $("confirmAction").addEventListener("click", () => deleteConfirmed());
   $("btnMove").addEventListener("click", () => openInputModal("move"));
   $("btnDelete").addEventListener("click", () => confirmDelete([...state.selected]));
   $("btnArchive").addEventListener("click", () => archiveItems());

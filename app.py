@@ -3,6 +3,7 @@ import io
 import json
 import mimetypes
 import os
+import queue
 import re
 import secrets
 import shutil
@@ -86,6 +87,9 @@ _login_failures = defaultdict(deque)
 _login_blocks = {}
 _login_lock = threading.Lock()
 _upload_lock = threading.RLock()
+_tasks = {}
+_tasks_lock = threading.RLock()
+_task_queue = queue.Queue()
 
 
 class InvalidPath(ValueError):
@@ -476,45 +480,58 @@ def file_response(path, *, attachment=False):
     return response
 
 
-def write_zip(sources, output_name):
+def iter_zip_entries(sources):
     total_size = 0
     file_count = 0
+    for source in sources:
+        if source.is_symlink():
+            raise ArchiveError("unsupported_symlink", 415)
+        if source.is_dir():
+            for current, directories, files in os.walk(source, followlinks=False):
+                current_path = Path(current)
+                if current_path == ROOT_DIR:
+                    directories[:] = [name for name in directories if name not in RESERVED_DIR_NAMES]
+                if any((current_path / name).is_symlink() for name in [*directories, *files]):
+                    raise ArchiveError("unsupported_symlink", 415)
+                directories.sort(key=str.casefold)
+                files.sort(key=str.casefold)
+                relative = current_path.relative_to(source)
+                directory_name = Path(source.name) / relative
+                yield current_path, directory_name.as_posix() + "/", True
+                for name in files:
+                    file_path = current_path / name
+                    if not file_path.is_file():
+                        raise ArchiveError("unsupported_file_type", 415)
+                    info = file_path.stat()
+                    total_size += info.st_size
+                    file_count += 1
+                    if total_size > ARCHIVE_MAX_BYTES or file_count > ARCHIVE_MAX_FILES:
+                        raise ArchiveError("archive_too_large", 413)
+                    archive_name = Path(source.name) / file_path.relative_to(source)
+                    yield file_path, archive_name.as_posix(), False
+        elif source.is_file():
+            info = source.stat()
+            total_size += info.st_size
+            file_count += 1
+            if total_size > ARCHIVE_MAX_BYTES or file_count > ARCHIVE_MAX_FILES:
+                raise ArchiveError("archive_too_large", 413)
+            yield source, source.name, False
+        else:
+            raise ArchiveError("unsupported_file_type", 415)
+
+
+def write_zip(sources, output_name, progress=None):
+    total_files = None
+    if progress:
+        total_files = sum(1 for _path, _name, is_dir in iter_zip_entries(sources) if not is_dir)
+    file_count = 0
     with zipfile.ZipFile(output_name, "w", compression=zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
-        for source in sources:
-            if source.is_symlink():
-                raise ArchiveError("unsupported_symlink", 415)
-            if source.is_dir():
-                for current, directories, files in os.walk(source, followlinks=False):
-                    current_path = Path(current)
-                    if current_path == ROOT_DIR:
-                        directories[:] = [name for name in directories if name not in RESERVED_DIR_NAMES]
-                    if any((current_path / name).is_symlink() for name in [*directories, *files]):
-                        raise ArchiveError("unsupported_symlink", 415)
-                    directories.sort(key=str.casefold)
-                    files.sort(key=str.casefold)
-                    relative = current_path.relative_to(source)
-                    directory_name = Path(source.name) / relative
-                    archive.write(current_path, directory_name.as_posix() + "/")
-                    for name in files:
-                        file_path = current_path / name
-                        if not file_path.is_file():
-                            raise ArchiveError("unsupported_file_type", 415)
-                        info = file_path.stat()
-                        total_size += info.st_size
-                        file_count += 1
-                        if total_size > ARCHIVE_MAX_BYTES or file_count > ARCHIVE_MAX_FILES:
-                            raise ArchiveError("archive_too_large", 413)
-                        archive_name = Path(source.name) / file_path.relative_to(source)
-                        archive.write(file_path, archive_name.as_posix())
-            elif source.is_file():
-                info = source.stat()
-                total_size += info.st_size
+        for file_path, archive_name, is_dir in iter_zip_entries(sources):
+            archive.write(file_path, archive_name)
+            if not is_dir:
                 file_count += 1
-                if total_size > ARCHIVE_MAX_BYTES or file_count > ARCHIVE_MAX_FILES:
-                    raise ArchiveError("archive_too_large", 413)
-                archive.write(source, source.name)
-            else:
-                raise ArchiveError("unsupported_file_type", 415)
+                if progress:
+                    progress(file_count, total_files, relative_path(file_path))
 
 
 def directory_zip_response(path):
@@ -724,6 +741,181 @@ def index():
 @app.route("/favicon.ico")
 def favicon():
     return send_file(BASE_DIR / "static" / "favicon.ico", mimetype="image/x-icon", max_age=86400)
+
+
+def delete_storage_items(paths, progress=None):
+    if not isinstance(paths, list) or not paths or len(paths) > 1000:
+        raise ArchiveError("invalid_selection", 400)
+    targets = [safe_path(path, follow_final=False) for path in paths]
+    if len(set(targets)) != len(targets):
+        raise ArchiveError("invalid_selection", 400)
+    for target in targets:
+        if not path_exists(target):
+            raise FileNotFoundError(str(target))
+    for index, target in enumerate(targets, 1):
+        move_to_trash(target)
+        if progress:
+            progress(index, len(targets), relative_path(target))
+    purge_trash()
+    return {"ok": True, "deleted": len(targets)}
+
+
+def delete_trash_entries(entry_ids, progress=None):
+    if not isinstance(entry_ids, list) or not entry_ids or len(entry_ids) > 1000:
+        raise ArchiveError("invalid_selection", 400)
+    if len(set(entry_ids)) != len(entry_ids) or any(not isinstance(entry_id, str) for entry_id in entry_ids):
+        raise ArchiveError("invalid_selection", 400)
+    entries = [trash_entry(entry_id) for entry_id in entry_ids]
+    for index, entry in enumerate(entries, 1):
+        remove_trash_entry(entry.name)
+        if progress:
+            progress(index, len(entries), entry.name)
+    return {"ok": True, "deleted": len(entries)}
+
+
+def empty_trash(progress=None):
+    items = list_trash()
+    for index, item in enumerate(items, 1):
+        remove_trash_entry(item["id"])
+        if progress:
+            progress(index, len(items), item.get("path", item["id"]))
+    return {"ok": True, "deleted": len(items)}
+
+
+def task_to_dict(task):
+    return {
+        key: value for key, value in task.items()
+        if key in {"id", "type", "label", "status", "processed", "total", "current", "result", "error", "created", "completed"}
+    }
+
+
+def update_task(task_id, **changes):
+    with _tasks_lock:
+        if task_id in _tasks:
+            _tasks[task_id].update(changes)
+
+
+def run_background_task(task_id):
+    with _tasks_lock:
+        task = _tasks.get(task_id)
+        if not task:
+            _task_queue.task_done()
+            return
+        task["status"] = "running"
+        kind = task["type"]
+        payload = task["payload"]
+    progress = lambda processed, total, current: update_task(
+        task_id, processed=processed, total=total, current=current,
+    )
+    try:
+        if kind == "archive":
+            result = create_archive(payload, progress=progress)
+        elif kind == "extract":
+            result = extract_archive(payload, progress=progress)
+        elif kind == "delete":
+            result = delete_storage_items(payload.get("paths"), progress=progress)
+        elif kind == "trash_delete":
+            result = delete_trash_entries(payload.get("ids"), progress=progress)
+        elif kind == "trash_empty":
+            result = empty_trash(progress=progress)
+        else:
+            raise ArchiveError("invalid_task", 400)
+    except ArchiveError as error:
+        update_task(task_id, status="error", error=error.code, completed=time.time())
+    except (zipfile.BadZipFile, NotImplementedError):
+        update_task(task_id, status="error", error="invalid_archive", completed=time.time())
+    except FileExistsError:
+        update_task(task_id, status="error", error="exists", completed=time.time())
+    except FileNotFoundError:
+        update_task(task_id, status="error", error="not_found", completed=time.time())
+    except PermissionError:
+        update_task(task_id, status="error", error="permission_denied", completed=time.time())
+    except InvalidPath:
+        update_task(task_id, status="error", error="invalid_path", completed=time.time())
+    except ValueError:
+        update_task(task_id, status="error", error="invalid_path", completed=time.time())
+    except OSError:
+        app.logger.exception("Background task operating system error")
+        update_task(task_id, status="error", error="operation_failed", completed=time.time())
+    except Exception:
+        app.logger.exception("Unhandled background task error")
+        update_task(task_id, status="error", error="operation_failed", completed=time.time())
+    else:
+        update_task(task_id, status="done", result=result, completed=time.time())
+    finally:
+        _task_queue.task_done()
+
+
+def background_worker():
+    while True:
+        run_background_task(_task_queue.get())
+
+
+def create_background_task(kind, payload):
+    if kind not in {"archive", "extract", "delete", "trash_delete", "trash_empty"} or not isinstance(payload, dict):
+        raise ArchiveError("invalid_task", 400)
+    now = time.time()
+    with _tasks_lock:
+        for task_id, task in list(_tasks.items()):
+            if task.get("completed", now) < now - 3600 or len(_tasks) >= 100 and task["status"] in {"done", "error"}:
+                del _tasks[task_id]
+        if sum(task["status"] in {"queued", "running"} for task in _tasks.values()) >= 20:
+            raise ArchiveError("too_many_tasks", 429)
+        task_id = secrets.token_hex(16)
+        paths = payload.get("paths")
+        entry_ids = payload.get("ids")
+        labels = {
+            "archive": payload.get("name", "archive.zip"),
+            "extract": payload.get("path", "ZIP"),
+            "delete": f"{len(paths) if isinstance(paths, list) else 0} items",
+            "trash_delete": f"{len(entry_ids) if isinstance(entry_ids, list) else 0} items",
+            "trash_empty": "Trash",
+        }
+        task = {
+            "id": task_id, "type": kind, "label": str(labels[kind]), "payload": payload,
+            "user": session.get("user", AUTH_USER), "status": "queued", "processed": 0,
+            "total": None, "current": "", "result": None, "error": None,
+            "created": now, "completed": None,
+        }
+        _tasks[task_id] = task
+        _task_queue.put(task_id)
+        return task_to_dict(task)
+
+
+@app.route("/api/tasks", methods=["GET", "POST"])
+@require_auth
+def api_tasks():
+    if request.method == "POST":
+        try:
+            data = json_body()
+            kind = data.get("type")
+            payload = {key: value for key, value in data.items() if key != "type"}
+            task = create_background_task(kind, payload)
+        except ArchiveError:
+            raise
+        except ValueError:
+            return jsonify({"error": "invalid_task"}), 400
+        return jsonify(task), 202
+    user = session.get("user", AUTH_USER)
+    with _tasks_lock:
+        tasks = [task_to_dict(task) for task in _tasks.values() if task["user"] == user]
+    tasks.sort(key=lambda task: task["created"], reverse=True)
+    return jsonify({"items": tasks[:50]})
+
+
+@app.route("/api/tasks/<task_id>", methods=["GET", "DELETE"])
+@require_auth
+def api_task(task_id):
+    with _tasks_lock:
+        task = _tasks.get(task_id)
+        if not task or task["user"] != session.get("user", AUTH_USER):
+            return jsonify({"error": "not_found"}), 404
+        if request.method == "DELETE":
+            if task["status"] in {"queued", "running"}:
+                return jsonify({"error": "task_active"}), 409
+            del _tasks[task_id]
+            return jsonify({"ok": True})
+        return jsonify(task_to_dict(task))
 
 
 @app.route("/api/health")
@@ -1047,71 +1239,54 @@ def api_document():
     })
 
 
-@app.route("/api/archive", methods=["POST"])
-@require_auth
-def api_archive():
+def create_archive(data, progress=None):
+    paths = data.get("paths")
+    if not isinstance(paths, list) or not paths or len(paths) > 1000:
+        raise ArchiveError("invalid_selection", 400)
+    destination = safe_path(data.get("destination", ""))
+    if not destination.is_dir():
+        raise ArchiveError("not_directory", 400)
+    sources = [safe_path(path, follow_final=False) for path in paths]
+    if len(set(sources)) != len(sources) or len({source.name for source in sources}) != len(sources):
+        raise ArchiveError("invalid_selection", 400)
+    for source in sources:
+        if not path_exists(source):
+            raise FileNotFoundError(str(source))
+        if source.is_dir() and not source.is_symlink() and (destination == source or source in destination.parents):
+            raise ArchiveError("invalid_destination", 400)
+    name = data.get("name", "archive.zip")
+    if not isinstance(name, str):
+        raise ArchiveError("invalid_name", 400)
+    name = name.strip()
+    if not name.lower().endswith(".zip"):
+        name += ".zip"
+    target = new_child(destination, name)
+    if path_exists(target):
+        raise FileExistsError(name)
+    descriptor, temp_name = tempfile.mkstemp(prefix=".webfm-archive-", dir=destination)
+    os.close(descriptor)
     try:
-        data = json_body()
-        paths = data.get("paths")
-        if not isinstance(paths, list) or not paths or len(paths) > 1000:
-            return jsonify({"error": "invalid_selection"}), 400
-        destination = safe_path(data.get("destination", ""))
-        if not destination.is_dir():
-            return jsonify({"error": "not_directory"}), 400
-        sources = [safe_path(path, follow_final=False) for path in paths]
-        if len(set(sources)) != len(sources) or len({source.name for source in sources}) != len(sources):
-            return jsonify({"error": "invalid_selection"}), 400
-        for source in sources:
-            if not path_exists(source):
-                return jsonify({"error": "not_found"}), 404
-            if source.is_dir() and not source.is_symlink() and (destination == source or source in destination.parents):
-                return jsonify({"error": "invalid_destination"}), 400
-        name = data.get("name", "archive.zip")
-        if not isinstance(name, str):
-            return jsonify({"error": "invalid_name"}), 400
-        name = name.strip()
-        if not name.lower().endswith(".zip"):
-            name += ".zip"
-        target = new_child(destination, name)
-        if path_exists(target):
-            return jsonify({"error": "exists", "name": target.name}), 409
-        descriptor, temp_name = tempfile.mkstemp(prefix=".webfm-archive-", dir=destination)
-        os.close(descriptor)
-        try:
-            write_zip(sources, temp_name)
-            os.rename(temp_name, target)
-        finally:
-            unlink_missing(temp_name)
-    except ArchiveError:
-        raise
-    except FileExistsError:
-        return jsonify({"error": "exists"}), 409
-    except ValueError:
-        return jsonify({"error": "invalid_path"}), 400
-    except FileNotFoundError:
-        return jsonify({"error": "not_found"}), 404
-    except PermissionError:
-        return jsonify({"error": "permission_denied"}), 403
-    return jsonify({"ok": True, "path": relative_path(target), "name": target.name}), 201
+        write_zip(sources, temp_name, progress=progress)
+        os.rename(temp_name, target)
+    finally:
+        unlink_missing(temp_name)
+    return {"ok": True, "path": relative_path(target), "name": target.name}
 
 
-@app.route("/api/extract", methods=["POST"])
-@require_auth
-def api_extract():
+def extract_archive(data, progress=None):
     stage = None
     try:
-        data = json_body()
         archive_path = safe_path(data.get("path", ""))
         destination = safe_path(data.get("destination", ""))
         if not archive_path.is_file() or archive_path.suffix.lower() != ".zip":
-            return jsonify({"error": "invalid_archive"}), 415
+            raise ArchiveError("invalid_archive", 415)
         if not destination.is_dir():
-            return jsonify({"error": "not_directory"}), 400
+            raise ArchiveError("not_directory", 400)
         with zipfile.ZipFile(archive_path) as archive:
             members = []
             seen = set()
             total_size = 0
-            file_count = 0
+            total_files = 0
             for info in archive.infolist():
                 relative = validated_archive_path(info)
                 key = relative.as_posix()
@@ -1121,10 +1296,11 @@ def api_extract():
                 members.append((info, relative))
                 if not info.is_dir():
                     total_size += info.file_size
-                    file_count += 1
-            if total_size > ARCHIVE_MAX_BYTES or file_count > ARCHIVE_MAX_FILES:
+                    total_files += 1
+            if total_size > ARCHIVE_MAX_BYTES or total_files > ARCHIVE_MAX_FILES:
                 raise ArchiveError("archive_too_large", 413)
             stage = Path(tempfile.mkdtemp(prefix=".webfm-extract-", dir=destination))
+            processed = 0
             for info, relative in members:
                 target = stage.joinpath(*relative.parts)
                 if info.is_dir():
@@ -1133,15 +1309,45 @@ def api_extract():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(info) as source, target.open("xb") as output:
                     shutil.copyfileobj(source, output, length=1024 * 1024)
+                processed += 1
+                if progress:
+                    progress(processed, total_files, relative.as_posix())
         top_level = list(stage.iterdir())
         for source in top_level:
             if path_exists(destination / source.name):
-                return jsonify({"error": "exists", "name": source.name}), 409
+                raise FileExistsError(source.name)
         for source in top_level:
             os.rename(source, destination / source.name)
-    except zipfile.BadZipFile:
-        return jsonify({"error": "invalid_archive"}), 415
-    except NotImplementedError:
+    finally:
+        if stage:
+            shutil.rmtree(stage, ignore_errors=True)
+    return {"ok": True, "extracted": len(top_level)}
+
+
+@app.route("/api/archive", methods=["POST"])
+@require_auth
+def api_archive():
+    try:
+        result = create_archive(json_body())
+    except ArchiveError:
+        raise
+    except FileExistsError:
+        return jsonify({"error": "exists"}), 409
+    except ValueError:
+        return jsonify({"error": "invalid_path"}), 400
+    except FileNotFoundError:
+        return jsonify({"error": "not_found"}), 404
+    except PermissionError:
+        return jsonify({"error": "permission_denied"}), 403
+    return jsonify(result), 201
+
+
+@app.route("/api/extract", methods=["POST"])
+@require_auth
+def api_extract():
+    try:
+        result = extract_archive(json_body())
+    except (zipfile.BadZipFile, NotImplementedError):
         return jsonify({"error": "invalid_archive"}), 415
     except ArchiveError:
         raise
@@ -1153,10 +1359,7 @@ def api_extract():
         return jsonify({"error": "invalid_path"}), 400
     except PermissionError:
         return jsonify({"error": "permission_denied"}), 403
-    finally:
-        if stage:
-            shutil.rmtree(stage, ignore_errors=True)
-    return jsonify({"ok": True, "extracted": len(top_level)})
+    return jsonify(result)
 
 
 @app.route("/api/uploads", methods=["POST"])
@@ -1496,31 +1699,22 @@ def api_trash_restore():
 @require_auth
 def api_trash_delete():
     try:
-        data = json_body()
-        entry_ids = data.get("ids")
-        if not isinstance(entry_ids, list) or not entry_ids or len(entry_ids) > 1000 or any(not isinstance(entry_id, str) for entry_id in entry_ids):
-            return jsonify({"error": "invalid_selection"}), 400
-        if len(set(entry_ids)) != len(entry_ids):
-            return jsonify({"error": "invalid_selection"}), 400
-        entries = [trash_entry(entry_id) for entry_id in entry_ids]
-        for entry in entries:
-            remove_trash_entry(entry.name)
+        result = delete_trash_entries(json_body().get("ids"))
+    except ArchiveError:
+        raise
     except ValueError:
         return jsonify({"error": "invalid_path"}), 400
     except FileNotFoundError:
         return jsonify({"error": "not_found"}), 404
     except PermissionError:
         return jsonify({"error": "permission_denied"}), 403
-    return jsonify({"ok": True, "deleted": len(entries)})
+    return jsonify(result)
 
 
 @app.route("/api/trash", methods=["DELETE"])
 @require_auth
 def api_trash_empty():
-    items = list_trash()
-    for item in items:
-        remove_trash_entry(item["id"])
-    return jsonify({"ok": True, "deleted": len(items)})
+    return jsonify(empty_trash())
 
 
 @app.route("/api/delete", methods=["DELETE"])
@@ -1530,23 +1724,19 @@ def api_delete():
     paths = data.get("paths") if isinstance(data, dict) else None
     if paths is None:
         paths = [request.args.get("path", "")]
-    if not isinstance(paths, list) or not paths or len(paths) > 1000:
-        return jsonify({"error": "invalid_selection"}), 400
     try:
-        targets = [safe_path(path, follow_final=False) for path in paths]
-        if len(set(targets)) != len(targets):
-            return jsonify({"error": "invalid_selection"}), 400
-        for target in targets:
-            if not path_exists(target):
-                return jsonify({"error": "not_found"}), 404
-        for target in targets:
-            move_to_trash(target)
-        purge_trash()
+        result = delete_storage_items(paths)
+    except ArchiveError:
+        raise
     except FileNotFoundError:
         return jsonify({"error": "not_found"}), 404
     except PermissionError:
         return jsonify({"error": "permission_denied"}), 403
-    return jsonify({"ok": True, "deleted": len(targets)})
+    return jsonify(result)
+
+
+for _worker_index in range(2):
+    threading.Thread(target=background_worker, daemon=True, name=f"webfm-worker-{_worker_index + 1}").start()
 
 
 if __name__ == "__main__":

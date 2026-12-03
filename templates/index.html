@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>WebFileManager</title>
-  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico', v='3.2') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='3.2') }}">
-  <script src="{{ url_for('static', filename='app.js', v='3.2') }}" defer></script>
-  <script src="{{ url_for('static', filename='features.js', v='3.2') }}" defer></script>
-  <script src="{{ url_for('static', filename='uploads.js', v='3.2') }}" defer></script>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico', v='3.3') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='3.3') }}">
+  <script src="{{ url_for('static', filename='app.js', v='3.3') }}" defer></script>
+  <script src="{{ url_for('static', filename='features.js', v='3.3') }}" defer></script>
+  <script src="{{ url_for('static', filename='uploads.js', v='3.3') }}" defer></script>
+  <script src="{{ url_for('static', filename='tasks.js', v='3.3') }}" defer></script>
 </head>
 <body>
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -95,6 +96,7 @@
       </label>
       <div class="topbar-actions">
         <button class="icon-button" id="btnFarMode" type="button" data-i18n-title="farMode" aria-label="FAR mode" title="Две панели"><svg class="icon"><use href="#i-panels"></use></svg></button>
+        <button class="icon-button" id="btnTasks" type="button" data-i18n-title="tasks" aria-label="Tasks" title="Задачи"><svg class="icon"><use href="#i-clock"></use></svg><span class="button-badge task-badge" id="taskCount" hidden>0</span></button>
         <button class="icon-button" id="btnSettings" type="button" data-i18n-title="settings" aria-label="Settings" title="Настройки"><svg class="icon"><use href="#i-settings"></use></svg></button>
         <button class="icon-button" id="btnLang" type="button" aria-label="Language" title="Language"><svg class="icon"><use href="#i-globe"></use></svg><span class="button-badge" id="langBadge">RU</span></button>
         <button class="icon-button" id="btnTheme" type="button" aria-label="Theme" title="Theme"><svg class="icon"><use href="#i-moon"></use></svg></button>
@@ -130,7 +132,7 @@
             <div class="storage-track"><div class="storage-fill" id="storageFill"></div></div>
             <p class="muted small" id="storageText">—</p>
           </div>
-          <p class="version">WebFileManager 3.2</p>
+          <p class="version">WebFileManager 3.3</p>
         </div>
       </aside>
       <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close menu" hidden></button>
@@ -320,6 +322,17 @@
         <div class="empty-state" id="trashEmpty" hidden><svg class="empty-icon"><use href="#i-trash"></use></svg><h3 data-i18n="trashEmpty">Корзина пуста</h3></div>
       </div>
       <footer class="modal-footer"><button class="button danger" id="btnEmptyTrash" type="button" data-i18n="emptyTrash">Очистить корзину</button><span class="status-spacer"></span><button class="button secondary modal-cancel" type="button" data-i18n="done">Готово</button></footer>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="tasksModal" hidden>
+    <section class="modal tasks-modal" role="dialog" aria-modal="true" aria-labelledby="tasksTitle">
+      <header class="modal-header"><h2 id="tasksTitle" data-i18n="tasks">Задачи</h2><button class="icon-button modal-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button></header>
+      <div class="modal-body tasks-body">
+        <div class="task-list" id="taskList"></div>
+        <div class="empty-state" id="taskEmpty" hidden><svg class="empty-icon"><use href="#i-clock"></use></svg><h3 data-i18n="taskEmpty">Нет задач</h3><p class="muted small" data-i18n="taskEmptyHint">Архивирование, распаковка и удаление появятся здесь</p></div>
+      </div>
+      <footer class="modal-footer"><button class="button secondary" id="btnClearTasks" type="button" data-i18n="clearCompleted">Очистить завершённые</button><span class="status-spacer"></span><button class="button secondary modal-cancel" type="button" data-i18n="done">Готово</button></footer>
     </section>
   </div>
 

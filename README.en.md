@@ -12,6 +12,7 @@ A self-hosted web file manager for a single storage directory. Built with Flask 
 - Create, rename, copy, move, and download files and folders.
 - Trash with restore, permanent deletion, and automatic cleanup after 30 days.
 - Create and extract ZIP archives, download folders as ZIP, and block unsafe paths and symbolic links.
+- Background queue for archiving, extraction, and deletion with progress, current file, notifications, and completed task history.
 - Preview images, audio, video, text, and PDF files; edit text files with modification conflict detection.
 - Extract text from DOCX, XLSX, PPTX, ODT, and ODS documents. Office previews preserve text and table values, not the original layout.
 - Dual-panel FAR-style mode with `Tab`, arrows, `Insert`, and `F3`–`F8` shortcuts.
@@ -53,6 +54,10 @@ A self-hosted web file manager for a single storage directory. Built with Flask 
 
 ![Pause and resume in the upload queue](docs/screenshots/08-upload-queue.png)
 
+### Background tasks
+
+![ZIP creation progress](docs/screenshots/09-background-tasks.png)
+
 ## Requirements
 
 - Python 3.10 or newer.
@@ -88,6 +93,8 @@ set -a && source .env && set +a && .venv/bin/python app.py
 Open `http://127.0.0.1:8081`. The default username is `admin`; the password is the one used to generate the hash. Files are served from `./data` by default.
 
 The built-in Flask server is intended for local evaluation. Use Gunicorn and an HTTPS reverse proxy in production.
+
+Background tasks run in two threads inside the application process. Their list and progress are kept in memory and cleared when the service restarts; completed file changes are preserved. Use one Gunicorn process with multiple threads, as configured in the supplied service unit.
 
 ## Configuration
 
