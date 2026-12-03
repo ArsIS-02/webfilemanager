@@ -15,6 +15,28 @@ A self-hosted web file manager for a single storage directory. Built with Flask 
 - Password-hash authentication, login throttling, CSRF protection, storage root confinement, security headers, and a sandboxed systemd unit.
 - Local PDF.js viewer; no third-party service receives your documents.
 
+## Screenshots
+
+### Main interface
+
+![WebFileManager main interface in the light theme](docs/screenshots/01-main-light.png)
+
+### PDF preview
+
+![PDF document preview](docs/screenshots/02-pdf-preview.png)
+
+### Dual-panel mode
+
+![FAR-style dual-panel mode](docs/screenshots/03-dual-panel.png)
+
+### Dark theme and list view
+
+![Dark theme and list view](docs/screenshots/04-dark-list.png)
+
+### Mobile version
+
+![WebFileManager on a smartphone screen](docs/screenshots/05-mobile.png)
+
 ## Requirements
 
 - Python 3.10 or newer.
