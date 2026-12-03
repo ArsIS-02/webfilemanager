@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="{{ lang }}" data-lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>WebFileManager</title>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='features.js') }}" defer></script>
+</head>
+<body>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M3 7.5V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 9h18"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-forward" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 7.5V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 10v6m-3-3h6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".8"/><circle cx="4.5" cy="12" r=".8"/><circle cx="4.5" cy="18" r=".8"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-4 4-4-4-4m4 4H9"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2v8l-4-2Z"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><path d="M4 7h16v14H4ZM3 3h18v4H3Z"/><path d="M10 11h4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m-5-5 5 5 5-5M4 19v2h16v-2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l4-1 11-11a2 2 0 0 0-3-3L5 16Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M5 9h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2M8 15h7m-3-3 3 3-3 3"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l3 3v15H4V3Z"/><path d="M8 3v6h8V3M8 21v-8h8v8"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 8A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 11.9-2"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="m12 3 10 18H2Z"/><path d="M12 9v5m0 3v.1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 5H5a2 2 0 0 0-2 2v13h14v-4M9 3h6v4H9Z"/><path d="M13 12h8m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-panels" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13.5v-3l-2-.7a7 7 0 0 0-.7-1.7l.9-1.9-2.1-2.1-1.9.9a7 7 0 0 0-1.7-.7l-.7-2h-3l-.7 2a7 7 0 0 0-1.7.7l-1.9-.9-2.1 2.1.9 1.9a7 7 0 0 0-.7 1.7l-2 .7v3l2 .7a7 7 0 0 0 .7 1.7l-.9 1.9 2.1 2.1 1.9-.9a7 7 0 0 0 1.7.7l.7 2h3l.7-2a7 7 0 0 0 1.7-.7l1.9.9 2.1-2.1-.9-1.9a7 7 0 0 0 .7-1.7Z"/></symbol>
+  </svg>
+
+  <section class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand"><svg class="icon"><use href="#i-logo"></use></svg></div>
+      <div>
+        <h1 data-i18n="loginTitle">Вход в WebFileManager</h1>
+        <p class="muted" data-i18n="loginSubtitle">Файлы вашего homeserver</p>
+      </div>
+      <form id="loginForm" class="login-form">
+        <label class="field">
+          <span data-i18n="username">Имя пользователя</span>
+          <input id="inpUser" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </label>
+        <label class="field">
+          <span data-i18n="password">Пароль</span>
+          <input id="inpPass" name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <p class="form-error" id="loginError" role="alert" hidden></p>
+        <button class="button primary wide" id="loginButton" type="submit" data-i18n="signIn">Войти</button>
+      </form>
+      <div class="login-options">
+        <button class="text-button" id="loginLang" type="button">RU / EN</button>
+        <button class="icon-button" id="loginTheme" type="button" aria-label="Theme" title="Theme"><svg class="icon"><use href="#i-moon"></use></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <div class="app" id="app" hidden>
+    <header class="topbar">
+      <button class="icon-button mobile-only" id="btnMenu" type="button" aria-label="Menu" title="Menu"><svg class="icon"><use href="#i-menu"></use></svg></button>
+      <a class="brand" href="#" id="brandHome">
+        <span class="brand-mark"><svg class="icon"><use href="#i-logo"></use></svg></span>
+        <span>WebFileManager</span>
+      </a>
+      <label class="search-box">
+        <svg class="icon"><use href="#i-search"></use></svg>
+        <input id="searchInput" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Поиск в текущей папке" autocomplete="off">
+        <kbd>/</kbd>
+      </label>
+      <div class="topbar-actions">
+        <button class="icon-button" id="btnFarMode" type="button" data-i18n-title="farMode" aria-label="FAR mode" title="Две панели"><svg class="icon"><use href="#i-panels"></use></svg></button>
+        <button class="icon-button" id="btnSettings" type="button" data-i18n-title="settings" aria-label="Settings" title="Настройки"><svg class="icon"><use href="#i-settings"></use></svg></button>
+        <button class="icon-button" id="btnLang" type="button" aria-label="Language" title="Language"><svg class="icon"><use href="#i-globe"></use></svg><span class="button-badge" id="langBadge">RU</span></button>
+        <button class="icon-button" id="btnTheme" type="button" aria-label="Theme" title="Theme"><svg class="icon"><use href="#i-moon"></use></svg></button>
+        <span class="topbar-separator"></span>
+        <span class="user-name" id="userName"></span>
+        <button class="icon-button danger-hover" id="btnLogout" type="button" data-i18n-title="signOut" aria-label="Sign out" title="Выйти"><svg class="icon"><use href="#i-logout"></use></svg></button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-actions">
+          <button class="button primary" id="btnUpload" type="button"><svg class="icon"><use href="#i-upload"></use></svg><span data-i18n="upload">Загрузить</span></button>
+          <button class="button secondary" id="btnNewFolder" type="button"><svg class="icon"><use href="#i-folder-plus"></use></svg><span data-i18n="newFolder">Новая папка</span></button>
+        </div>
+        <nav class="sidebar-nav" aria-label="Storage">
+          <p class="sidebar-label" data-i18n="storage">Хранилище</p>
+          <button class="sidebar-item active" id="rootLink" type="button"><svg class="icon"><use href="#i-home"></use></svg><span id="rootName">Files</span></button>
+        </nav>
+        <div class="sidebar-group" id="favoriteSection" hidden>
+          <p class="sidebar-label" data-i18n="favorites">Избранное</p>
+          <div id="favoriteList"></div>
+        </div>
+        <div class="sidebar-group recent-group" id="recentSection" hidden>
+          <p class="sidebar-label" data-i18n="recent">Недавние</p>
+          <div id="recentList"></div>
+        </div>
+        <div class="sidebar-bottom">
+          <div class="storage-summary">
+            <div class="storage-heading"><span data-i18n="diskUsage">Использовано</span><span id="storagePercent">—</span></div>
+            <div class="storage-track"><div class="storage-fill" id="storageFill"></div></div>
+            <p class="muted small" id="storageText">—</p>
+          </div>
+          <p class="version">WebFileManager 3.0</p>
+        </div>
+      </aside>
+      <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close menu" hidden></button>
+
+      <main class="main-area">
+        <div class="pathbar">
+          <div class="history-controls">
+            <button class="icon-button" id="btnBack" type="button" data-i18n-title="back" aria-label="Back" title="Назад" disabled><svg class="icon"><use href="#i-back"></use></svg></button>
+            <button class="icon-button" id="btnFwd" type="button" data-i18n-title="forward" aria-label="Forward" title="Вперёд" disabled><svg class="icon"><use href="#i-forward"></use></svg></button>
+            <button class="icon-button" id="btnUp" type="button" data-i18n-title="up" aria-label="Parent folder" title="Вверх" disabled><svg class="icon"><use href="#i-up"></use></svg></button>
+          </div>
+          <nav class="breadcrumbs" id="breadcrumb" aria-label="Path"></nav>
+          <button class="icon-button" id="btnFavorite" type="button" data-i18n-title="addFavorite" aria-label="Add to favorites" title="В избранное"><svg class="icon"><use href="#i-star"></use></svg></button>
+          <button class="icon-button" id="btnPaste" type="button" data-i18n-title="paste" aria-label="Paste" title="Вставить" disabled><svg class="icon"><use href="#i-paste"></use></svg></button>
+          <button class="icon-button" id="btnRefresh" type="button" data-i18n-title="refresh" aria-label="Refresh" title="Обновить"><svg class="icon"><use href="#i-refresh"></use></svg></button>
+          <div class="view-toggle" role="group" aria-label="View">
+            <button class="icon-button active" id="viewGrid" type="button" data-i18n-title="gridView" aria-label="Grid view" title="Сетка"><svg class="icon"><use href="#i-grid"></use></svg></button>
+            <button class="icon-button" id="viewList" type="button" data-i18n-title="listView" aria-label="List view" title="Список"><svg class="icon"><use href="#i-list"></use></svg></button>
+          </div>
+        </div>
+
+        <div class="selection-bar" id="selectionBar" hidden>
+          <strong id="selectionCount"></strong>
+          <div class="selection-actions">
+            <button class="button compact secondary" id="btnCopy" type="button"><svg class="icon"><use href="#i-copy"></use></svg><span data-i18n="copy">Копировать</span></button>
+            <button class="button compact secondary" id="btnCut" type="button"><svg class="icon"><use href="#i-move"></use></svg><span data-i18n="cut">Вырезать</span></button>
+            <button class="button compact secondary" id="btnMove" type="button"><svg class="icon"><use href="#i-move"></use></svg><span data-i18n="move">Переместить</span></button>
+            <button class="button compact secondary" id="btnDownload" type="button"><svg class="icon"><use href="#i-download"></use></svg><span data-i18n="download">Скачать</span></button>
+            <button class="button compact danger" id="btnDelete" type="button"><svg class="icon"><use href="#i-trash"></use></svg><span data-i18n="delete">Удалить</span></button>
+            <button class="icon-button" id="btnClearSelection" type="button" aria-label="Clear selection" title="Clear selection"><svg class="icon"><use href="#i-x"></use></svg></button>
+          </div>
+        </div>
+
+        <section class="content" id="contentArea" aria-live="polite">
+          <div class="loading-state" id="loadingState" hidden><span class="spinner"></span><span data-i18n="loading">Загрузка…</span></div>
+          <div class="empty-state" id="emptyState" hidden>
+            <svg class="empty-icon"><use href="#i-folder"></use></svg>
+            <h2 data-i18n="emptyTitle">Здесь пусто</h2>
+            <p class="muted" data-i18n="emptyText">Загрузите файлы или создайте папку</p>
+          </div>
+          <div id="filesView"></div>
+          <div class="drop-overlay" id="dropOverlay" hidden>
+            <svg class="empty-icon"><use href="#i-upload"></use></svg>
+            <strong data-i18n="dropFiles">Отпустите файлы для загрузки</strong>
+          </div>
+          <div class="upload-progress" id="uploadProgress" hidden>
+            <div class="upload-progress-heading"><span id="uploadLabel" data-i18n="uploading">Загрузка…</span><span id="uploadPercent">0%</span></div>
+            <div class="storage-track"><div class="storage-fill" id="uploadProgressFill"></div></div>
+          </div>
+        </section>
+
+        <section class="far-workspace" id="farWorkspace" hidden>
+          <div class="far-panes">
+            <section class="far-pane" id="farPane0" data-pane="0" tabindex="0">
+              <header class="far-pane-header">
+                <button class="icon-button far-back" type="button" data-i18n-title="back" title="Назад"><svg class="icon"><use href="#i-back"></use></svg></button>
+                <button class="icon-button far-up" type="button" data-i18n-title="up" title="Вверх"><svg class="icon"><use href="#i-up"></use></svg></button>
+                <strong class="far-path" id="farPath0">Files</strong>
+                <button class="icon-button far-refresh" type="button" data-i18n-title="refresh" title="Обновить"><svg class="icon"><use href="#i-refresh"></use></svg></button>
+                <button class="icon-button far-favorite" type="button" data-i18n-title="addFavorite" title="В избранное"><svg class="icon"><use href="#i-star"></use></svg></button>
+              </header>
+              <div class="far-pane-body" id="farFiles0"></div>
+              <div class="far-pane-loading" id="farLoading0" hidden><span class="spinner"></span></div>
+              <footer class="far-pane-status"><span id="farStatus0">0</span><span id="farSelected0"></span></footer>
+            </section>
+            <section class="far-pane" id="farPane1" data-pane="1" tabindex="0">
+              <header class="far-pane-header">
+                <button class="icon-button far-back" type="button" data-i18n-title="back" title="Назад"><svg class="icon"><use href="#i-back"></use></svg></button>
+                <button class="icon-button far-up" type="button" data-i18n-title="up" title="Вверх"><svg class="icon"><use href="#i-up"></use></svg></button>
+                <strong class="far-path" id="farPath1">Files</strong>
+                <button class="icon-button far-refresh" type="button" data-i18n-title="refresh" title="Обновить"><svg class="icon"><use href="#i-refresh"></use></svg></button>
+                <button class="icon-button far-favorite" type="button" data-i18n-title="addFavorite" title="В избранное"><svg class="icon"><use href="#i-star"></use></svg></button>
+              </header>
+              <div class="far-pane-body" id="farFiles1"></div>
+              <div class="far-pane-loading" id="farLoading1" hidden><span class="spinner"></span></div>
+              <footer class="far-pane-status"><span id="farStatus1">0</span><span id="farSelected1"></span></footer>
+            </section>
+          </div>
+          <div class="far-keybar">
+            <button type="button" data-far-action="view"><kbd>F3</kbd><span data-i18n="view">Просмотр</span></button>
+            <button type="button" data-far-action="edit"><kbd>F4</kbd><span data-i18n="editor">Редактор</span></button>
+            <button type="button" data-far-action="copy"><kbd>F5</kbd><span data-i18n="copyShort">Копия</span></button>
+            <button type="button" data-far-action="move"><kbd>F6</kbd><span data-i18n="moveShort">Перенос</span></button>
+            <button type="button" data-far-action="mkdir"><kbd>F7</kbd><span data-i18n="folderShort">Папка</span></button>
+            <button type="button" data-far-action="delete"><kbd>F8</kbd><span data-i18n="delete">Удалить</span></button>
+          </div>
+        </section>
+
+        <footer class="statusbar">
+          <span id="statusItems">0</span>
+          <span id="statusSelection"></span>
+          <span class="status-spacer"></span>
+          <span id="statusPath"></span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <div class="context-menu" id="contextMenu" role="menu" hidden>
+    <button id="ctxOpen" type="button" role="menuitem"><svg class="icon"><use href="#i-eye"></use></svg><span data-i18n="open">Открыть</span></button>
+    <button id="ctxDownload" type="button" role="menuitem"><svg class="icon"><use href="#i-download"></use></svg><span data-i18n="download">Скачать</span></button>
+    <button id="ctxFavorite" type="button" role="menuitem"><svg class="icon"><use href="#i-star"></use></svg><span data-i18n="addFavorite">В избранное</span></button>
+    <div class="menu-separator"></div>
+    <button id="ctxCopy" type="button" role="menuitem"><svg class="icon"><use href="#i-copy"></use></svg><span data-i18n="copy">Копировать</span></button>
+    <button id="ctxCut" type="button" role="menuitem"><svg class="icon"><use href="#i-move"></use></svg><span data-i18n="cut">Вырезать</span></button>
+    <button id="ctxPaste" type="button" role="menuitem"><svg class="icon"><use href="#i-paste"></use></svg><span data-i18n="paste">Вставить</span></button>
+    <div class="menu-separator"></div>
+    <button id="ctxRename" type="button" role="menuitem"><svg class="icon"><use href="#i-edit"></use></svg><span data-i18n="rename">Переименовать</span></button>
+    <button id="ctxMove" type="button" role="menuitem"><svg class="icon"><use href="#i-move"></use></svg><span data-i18n="move">Переместить</span></button>
+    <div class="menu-separator"></div>
+    <button class="danger-text" id="ctxDelete" type="button" role="menuitem"><svg class="icon"><use href="#i-trash"></use></svg><span data-i18n="delete">Удалить</span></button>
+  </div>
+
+  <div class="modal-backdrop" id="inputModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="inputTitle">
+      <header class="modal-header"><h2 id="inputTitle"></h2><button class="icon-button modal-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button></header>
+      <form id="inputForm">
+        <div class="modal-body">
+          <label class="field"><span id="inputLabel"></span><input id="inputValue" type="text" autocomplete="off" required></label>
+          <p class="form-hint" id="inputHint"></p>
+          <p class="form-error" id="inputError" role="alert" hidden></p>
+        </div>
+        <footer class="modal-footer"><button class="button secondary modal-cancel" type="button" data-i18n="cancel">Отмена</button><button class="button primary" id="inputConfirm" type="submit"></button></footer>
+      </form>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <section class="modal small-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <header class="modal-header"><div class="warning-mark"><svg class="icon"><use href="#i-warning"></use></svg></div><h2 id="confirmTitle"></h2></header>
+      <div class="modal-body"><p id="confirmMessage"></p><p class="form-error" id="confirmError" role="alert" hidden></p></div>
+      <footer class="modal-footer"><button class="button secondary modal-cancel" type="button" data-i18n="cancel">Отмена</button><button class="button danger" id="confirmAction" type="button" data-i18n="delete">Удалить</button></footer>
+    </section>
+  </div>
+
+  <div class="modal-backdrop preview-backdrop" id="previewModal" hidden>
+    <section class="modal preview-modal" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+      <header class="modal-header"><div class="preview-heading"><svg class="icon"><use href="#i-file"></use></svg><h2 id="previewTitle"></h2></div><button class="icon-button modal-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button></header>
+      <div class="preview-body" id="previewBody"></div>
+      <textarea class="text-editor" id="textEditor" spellcheck="false" hidden></textarea>
+      <p class="preview-notice" id="previewNotice" hidden></p>
+      <footer class="modal-footer preview-footer">
+        <span class="muted small" id="previewMeta"></span>
+        <span class="status-spacer"></span>
+        <button class="button secondary" id="btnEditText" type="button" hidden><svg class="icon"><use href="#i-edit"></use></svg><span data-i18n="edit">Изменить</span></button>
+        <button class="button primary" id="btnSaveText" type="button" hidden><svg class="icon"><use href="#i-save"></use></svg><span data-i18n="save">Сохранить</span></button>
+        <button class="button secondary" id="btnPreviewDownload" type="button"><svg class="icon"><use href="#i-download"></use></svg><span data-i18n="download">Скачать</span></button>
+      </footer>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <header class="modal-header"><h2 id="settingsTitle" data-i18n="settings">Настройки</h2><button class="icon-button modal-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button></header>
+      <div class="modal-body settings-body">
+        <label class="setting-row"><span><strong data-i18n="farMode">Две панели</strong><small data-i18n="farModeHint">Режим FAR Manager с горячими клавишами</small></span><input id="settingFarMode" type="checkbox"></label>
+        <label class="setting-row"><span><strong data-i18n="singleClick">Открывать одним кликом</strong><small data-i18n="singleClickHint">Для выбора используйте Ctrl или флажок</small></span><input id="settingSingleClick" type="checkbox"></label>
+        <label class="setting-row"><span><strong data-i18n="thumbnails">Миниатюры изображений</strong><small data-i18n="thumbnailsHint">Показывать превью вместо значков</small></span><input id="settingThumbnails" type="checkbox"></label>
+        <label class="field"><span data-i18n="iconSize">Размер значков</span><select id="settingIconSize"><option value="small" data-i18n="smallSize">Маленький</option><option value="medium" data-i18n="mediumSize">Средний</option><option value="large" data-i18n="largeSize">Большой</option></select></label>
+        <label class="field"><span data-i18n="density">Плотность списка</span><select id="settingDensity"><option value="comfortable" data-i18n="comfortable">Обычная</option><option value="compact" data-i18n="compact">Компактная</option></select></label>
+      </div>
+      <footer class="modal-footer"><button class="button primary modal-cancel" type="button" data-i18n="done">Готово</button></footer>
+    </section>
+  </div>
+
+  <input id="filePicker" type="file" multiple hidden>
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+</body>
+</html>

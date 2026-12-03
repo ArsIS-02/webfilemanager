@@ -1,0 +1,35 @@
+[Unit]
+Description=WebFileManager
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=webfilemanager
+Group=webfilemanager
+WorkingDirectory=/opt/webfilemanager
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/webfilemanager/webfilemanager.env
+ExecStart=/opt/webfilemanager/.venv/bin/gunicorn --bind 127.0.0.1:8081 --workers 1 --threads 4 --timeout 0 --access-logfile - --error-logfile - app:app
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/webfilemanager/data
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target
