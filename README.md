@@ -1,27 +1,29 @@
 # WebFileManager
 
-A self-hosted web file manager for a single storage directory. Built with Flask and vanilla JavaScript, with Russian and English interfaces and no external CDN dependencies.
+**Русский** | [English](README.en.md)
 
-## Features
+Самохостируемый веб-менеджер файлов для одного каталога хранения. Работает на Flask и vanilla JavaScript, поддерживает русский и английский интерфейсы и не зависит от внешних CDN.
 
-- Grid and list views, image thumbnails, sorting, search, favorites, and recent files.
-- Upload by file picker or drag and drop; create, rename, copy, move, download, and permanently delete files and folders.
-- Preview images, audio, video, text, and PDF files; edit text files with modification conflict detection.
-- Extract text from DOCX, XLSX, PPTX, ODT, and ODS documents. Office previews preserve text and table values, not the original layout.
-- Dual-panel FAR-style mode with `Tab`, arrows, `Insert`, and `F3`–`F8` shortcuts.
-- Light and dark themes, adjustable icon size and list density, Russian and English localization.
-- Password-hash authentication, login throttling, CSRF protection, storage root confinement, security headers, and a sandboxed systemd unit.
-- Local PDF.js viewer; no third-party service receives your documents.
+## Возможности
 
-## Requirements
+- Представления сеткой и списком, миниатюры изображений, сортировка, поиск, избранное и недавние файлы.
+- Загрузка через диалог выбора или перетаскивание; создание, переименование, копирование, перемещение, скачивание и безвозвратное удаление файлов и папок.
+- Предпросмотр изображений, аудио, видео, текста и PDF; редактирование текстовых файлов с обнаружением конфликтов изменений.
+- Извлечение текста из документов DOCX, XLSX, PPTX, ODT и ODS. Предпросмотр Office сохраняет текст и значения таблиц, но не исходную вёрстку.
+- Двухпанельный режим в стиле FAR с клавишами `Tab`, стрелками, `Insert` и сочетаниями `F3`–`F8`.
+- Светлая и тёмная темы, настройка размера значков и плотности списка, русская и английская локализация.
+- Аутентификация по хешу пароля, ограничение попыток входа, защита от CSRF, ограничение доступа корневым каталогом, защитные заголовки и изолированный systemd-юнит.
+- Локальный просмотрщик PDF.js: документы не передаются сторонним сервисам.
 
-- Python 3.10 or newer.
-- A modern browser with JavaScript enabled.
-- Linux with systemd for the supplied production service unit (optional).
+## Требования
 
-## Quick start
+- Python 3.10 или новее.
+- Современный браузер с включённым JavaScript.
+- Linux с systemd для использования готового служебного юнита (необязательно).
 
-Clone the repository and install the dependencies:
+## Быстрый старт
+
+Клонируйте репозиторий и установите зависимости:
 
 ```bash
 git clone https://github.com/ArsIS-02/webfilemanager.git
@@ -32,47 +34,47 @@ mkdir -p data
 cp webfilemanager.env.example .env
 ```
 
-Generate a password hash and a persistent session secret:
+Сгенерируйте хеш пароля и постоянный секрет сессий:
 
 ```bash
 .venv/bin/python -c 'from werkzeug.security import generate_password_hash; print(generate_password_hash(input("Password: ")))'
 .venv/bin/python -c 'import secrets; print(secrets.token_hex(32))'
 ```
 
-Edit `.env`: paste the generated values between the single quotes of `WEBFM_PASS_HASH` and `SECRET_KEY`. Then start the server:
+Отредактируйте `.env`: вставьте полученные значения между одинарными кавычками в `WEBFM_PASS_HASH` и `SECRET_KEY`. Затем запустите сервер:
 
 ```bash
 set -a && source .env && set +a && .venv/bin/python app.py
 ```
 
-Open `http://127.0.0.1:8081`. The default username is `admin`; the password is the one used to generate the hash. Files are served from `./data` by default.
+Откройте `http://127.0.0.1:8081`. Имя пользователя по умолчанию — `admin`, пароль — тот, который вы ввели при генерации хеша. По умолчанию файлы обслуживаются из каталога `./data`.
 
-The built-in Flask server is intended for local evaluation. Use Gunicorn and an HTTPS reverse proxy in production.
+Встроенный сервер Flask предназначен для локального ознакомления. В production используйте Gunicorn и HTTPS reverse proxy.
 
-## Configuration
+## Настройка
 
-The application reads environment variables; it does not load `.env` automatically. The quick-start command exports them through the shell, while systemd reads the configured `EnvironmentFile`.
+Приложение читает переменные окружения и не загружает `.env` автоматически. Команда быстрого запуска экспортирует их через shell, а systemd читает указанный `EnvironmentFile`.
 
-| Variable | Default | Description |
+| Переменная | По умолчанию | Описание |
 | --- | --- | --- |
-| `ROOT_DIR` | `./data` | Existing directory exposed by the file manager. |
-| `WEBFM_ROOT_NAME` | `Files` | Display name of the storage root. |
-| `WEBFM_USER` | `user` in the app, `admin` in the example | Login username. |
-| `WEBFM_PASS_HASH` | — | Werkzeug password hash. Required unless `WEBFM_PASS` is set. |
-| `WEBFM_PASS` | — | Plain-text password alternative; prefer `WEBFM_PASS_HASH`. |
-| `SECRET_KEY` | — | Persistent random Flask session secret. Required. |
-| `HOST` | `127.0.0.1` | Listen address used by `python app.py`. |
-| `PORT` | `8081` | Listen port used by `python app.py`. |
-| `WEBFM_SECURE_COOKIE` | `0` | Set to `1` when the application is accessed through HTTPS. |
-| `WEBFM_TRUST_PROXY` | `0` | Set to `1` only behind one trusted reverse proxy. |
-| `WEBFM_MAX_UPLOAD_BYTES` | `17179869184` | Maximum request size (16 GiB). |
-| `WEBFM_TEXT_FILE_LIMIT` | `2097152` | Maximum text preview/edit size (2 MiB). |
+| `ROOT_DIR` | `./data` | Существующий каталог, доступный через файловый менеджер. |
+| `WEBFM_ROOT_NAME` | `Files` | Отображаемое имя корневого каталога. |
+| `WEBFM_USER` | `user` в приложении, `admin` в примере | Имя пользователя для входа. |
+| `WEBFM_PASS_HASH` | — | Хеш пароля Werkzeug. Обязателен, если не задан `WEBFM_PASS`. |
+| `WEBFM_PASS` | — | Альтернатива с паролем в открытом виде; предпочтительнее `WEBFM_PASS_HASH`. |
+| `SECRET_KEY` | — | Постоянный случайный секрет сессий Flask. Обязателен. |
+| `HOST` | `127.0.0.1` | Адрес прослушивания при запуске через `python app.py`. |
+| `PORT` | `8081` | Порт прослушивания при запуске через `python app.py`. |
+| `WEBFM_SECURE_COOKIE` | `0` | Установите `1`, если приложение доступно через HTTPS. |
+| `WEBFM_TRUST_PROXY` | `0` | Установите `1` только при работе за одним доверенным reverse proxy. |
+| `WEBFM_MAX_UPLOAD_BYTES` | `17179869184` | Максимальный размер запроса (16 ГиБ). |
+| `WEBFM_TEXT_FILE_LIMIT` | `2097152` | Максимальный размер текста для предпросмотра и редактирования (2 МиБ). |
 
-## Production with systemd
+## Production с systemd
 
-The supplied `webfilemanager.service` expects the application in `/opt/webfilemanager`, storage in `/srv/webfilemanager/data`, and configuration in `/etc/webfilemanager/webfilemanager.env`.
+Поставляемый `webfilemanager.service` предполагает размещение приложения в `/opt/webfilemanager`, хранилища в `/srv/webfilemanager/data`, а конфигурации в `/etc/webfilemanager/webfilemanager.env`.
 
-Create the service account and directories from the repository checkout:
+Создайте служебную учётную запись и каталоги из каталога с клонированным репозиторием:
 
 ```bash
 sudo useradd --system --home-dir /opt/webfilemanager --shell /usr/sbin/nologin webfilemanager
@@ -83,7 +85,7 @@ sudo /opt/webfilemanager/.venv/bin/pip install -r /opt/webfilemanager/requiremen
 sudo cp /opt/webfilemanager/webfilemanager.env.example /etc/webfilemanager/webfilemanager.env
 ```
 
-Edit `/etc/webfilemanager/webfilemanager.env`, set `ROOT_DIR=/srv/webfilemanager/data`, and fill in the password hash and secret. For HTTPS, set `WEBFM_SECURE_COOKIE=1` and `WEBFM_TRUST_PROXY=1`. Then install and start the service:
+Отредактируйте `/etc/webfilemanager/webfilemanager.env`, установите `ROOT_DIR=/srv/webfilemanager/data` и укажите хеш пароля и секрет. Для HTTPS установите `WEBFM_SECURE_COOKIE=1` и `WEBFM_TRUST_PROXY=1`. Затем установите и запустите службу:
 
 ```bash
 sudo chown -R webfilemanager:webfilemanager /opt/webfilemanager /srv/webfilemanager/data
@@ -93,20 +95,20 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now webfilemanager
 ```
 
-The unit binds Gunicorn to `127.0.0.1:8081`. Configure your reverse proxy to forward requests to that address. If you expose the port directly instead, adjust the bind address in the unit and use a firewall; the application itself does not provide TLS.
+Юнит привязывает Gunicorn к `127.0.0.1:8081`. Настройте reverse proxy для передачи запросов на этот адрес. Если вместо этого вы открываете порт напрямую, измените адрес привязки в юните и настройте firewall: приложение само не обеспечивает TLS.
 
-## Security notes
+## Рекомендации по безопасности
 
-- Use a strong unique password and HTTPS. Do not commit `.env` or production configuration.
-- Enable `WEBFM_TRUST_PROXY` only when requests arrive through exactly one trusted proxy; otherwise clients may spoof forwarding headers.
-- The service account needs write access to `ROOT_DIR` for uploads and file operations.
-- Deletion is permanent. Keep independent backups of important data.
-- This is a single-user file manager, not a multi-tenant permission system.
+- Используйте надёжный уникальный пароль и HTTPS. Не добавляйте `.env` или production-конфигурацию в репозиторий.
+- Включайте `WEBFM_TRUST_PROXY` только если запросы проходят ровно через один доверенный proxy; иначе клиенты смогут подделывать заголовки пересылки.
+- Служебной учётной записи нужен доступ на запись к `ROOT_DIR` для загрузки и файловых операций.
+- Удаление выполняется безвозвратно. Храните независимые резервные копии важных данных.
+- Это однопользовательский файловый менеджер, а не многопользовательская система разграничения прав.
 
-## Third-party components
+## Сторонние компоненты
 
-PDF.js 4.10.38 is distributed under Apache License 2.0. Its license is included in `static/vendor/pdfjs/LICENSE`.
+PDF.js 4.10.38 распространяется по лицензии Apache License 2.0. Её текст находится в `static/vendor/pdfjs/LICENSE`.
 
-## License
+## Лицензия
 
-WebFileManager is available under the [MIT License](LICENSE).
+WebFileManager доступен по [лицензии MIT](LICENSE).

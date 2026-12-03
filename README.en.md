@@ -1,0 +1,114 @@
+# WebFileManager
+
+[Русский](README.md) | **English**
+
+A self-hosted web file manager for a single storage directory. Built with Flask and vanilla JavaScript, with Russian and English interfaces and no external CDN dependencies.
+
+## Features
+
+- Grid and list views, image thumbnails, sorting, search, favorites, and recent files.
+- Upload by file picker or drag and drop; create, rename, copy, move, download, and permanently delete files and folders.
+- Preview images, audio, video, text, and PDF files; edit text files with modification conflict detection.
+- Extract text from DOCX, XLSX, PPTX, ODT, and ODS documents. Office previews preserve text and table values, not the original layout.
+- Dual-panel FAR-style mode with `Tab`, arrows, `Insert`, and `F3`–`F8` shortcuts.
+- Light and dark themes, adjustable icon size and list density, Russian and English localization.
+- Password-hash authentication, login throttling, CSRF protection, storage root confinement, security headers, and a sandboxed systemd unit.
+- Local PDF.js viewer; no third-party service receives your documents.
+
+## Requirements
+
+- Python 3.10 or newer.
+- A modern browser with JavaScript enabled.
+- Linux with systemd for the supplied production service unit (optional).
+
+## Quick start
+
+Clone the repository and install the dependencies:
+
+```bash
+git clone https://github.com/ArsIS-02/webfilemanager.git
+cd webfilemanager
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+mkdir -p data
+cp webfilemanager.env.example .env
+```
+
+Generate a password hash and a persistent session secret:
+
+```bash
+.venv/bin/python -c 'from werkzeug.security import generate_password_hash; print(generate_password_hash(input("Password: ")))'
+.venv/bin/python -c 'import secrets; print(secrets.token_hex(32))'
+```
+
+Edit `.env`: paste the generated values between the single quotes of `WEBFM_PASS_HASH` and `SECRET_KEY`. Then start the server:
+
+```bash
+set -a && source .env && set +a && .venv/bin/python app.py
+```
+
+Open `http://127.0.0.1:8081`. The default username is `admin`; the password is the one used to generate the hash. Files are served from `./data` by default.
+
+The built-in Flask server is intended for local evaluation. Use Gunicorn and an HTTPS reverse proxy in production.
+
+## Configuration
+
+The application reads environment variables; it does not load `.env` automatically. The quick-start command exports them through the shell, while systemd reads the configured `EnvironmentFile`.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `ROOT_DIR` | `./data` | Existing directory exposed by the file manager. |
+| `WEBFM_ROOT_NAME` | `Files` | Display name of the storage root. |
+| `WEBFM_USER` | `user` in the app, `admin` in the example | Login username. |
+| `WEBFM_PASS_HASH` | — | Werkzeug password hash. Required unless `WEBFM_PASS` is set. |
+| `WEBFM_PASS` | — | Plain-text password alternative; prefer `WEBFM_PASS_HASH`. |
+| `SECRET_KEY` | — | Persistent random Flask session secret. Required. |
+| `HOST` | `127.0.0.1` | Listen address used by `python app.py`. |
+| `PORT` | `8081` | Listen port used by `python app.py`. |
+| `WEBFM_SECURE_COOKIE` | `0` | Set to `1` when the application is accessed through HTTPS. |
+| `WEBFM_TRUST_PROXY` | `0` | Set to `1` only behind one trusted reverse proxy. |
+| `WEBFM_MAX_UPLOAD_BYTES` | `17179869184` | Maximum request size (16 GiB). |
+| `WEBFM_TEXT_FILE_LIMIT` | `2097152` | Maximum text preview/edit size (2 MiB). |
+
+## Production with systemd
+
+The supplied `webfilemanager.service` expects the application in `/opt/webfilemanager`, storage in `/srv/webfilemanager/data`, and configuration in `/etc/webfilemanager/webfilemanager.env`.
+
+Create the service account and directories from the repository checkout:
+
+```bash
+sudo useradd --system --home-dir /opt/webfilemanager --shell /usr/sbin/nologin webfilemanager
+sudo mkdir -p /opt/webfilemanager /srv/webfilemanager/data /etc/webfilemanager
+sudo cp -a app.py requirements.txt static templates webfilemanager.env.example /opt/webfilemanager/
+sudo python3 -m venv /opt/webfilemanager/.venv
+sudo /opt/webfilemanager/.venv/bin/pip install -r /opt/webfilemanager/requirements.txt
+sudo cp /opt/webfilemanager/webfilemanager.env.example /etc/webfilemanager/webfilemanager.env
+```
+
+Edit `/etc/webfilemanager/webfilemanager.env`, set `ROOT_DIR=/srv/webfilemanager/data`, and fill in the password hash and secret. For HTTPS, set `WEBFM_SECURE_COOKIE=1` and `WEBFM_TRUST_PROXY=1`. Then install and start the service:
+
+```bash
+sudo chown -R webfilemanager:webfilemanager /opt/webfilemanager /srv/webfilemanager/data
+sudo chmod 600 /etc/webfilemanager/webfilemanager.env
+sudo cp webfilemanager.service /etc/systemd/system/webfilemanager.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now webfilemanager
+```
+
+The unit binds Gunicorn to `127.0.0.1:8081`. Configure your reverse proxy to forward requests to that address. If you expose the port directly instead, adjust the bind address in the unit and use a firewall; the application itself does not provide TLS.
+
+## Security notes
+
+- Use a strong unique password and HTTPS. Do not commit `.env` or production configuration.
+- Enable `WEBFM_TRUST_PROXY` only when requests arrive through exactly one trusted proxy; otherwise clients may spoof forwarding headers.
+- The service account needs write access to `ROOT_DIR` for uploads and file operations.
+- Deletion is permanent. Keep independent backups of important data.
+- This is a single-user file manager, not a multi-tenant permission system.
+
+## Third-party components
+
+PDF.js 4.10.38 is distributed under Apache License 2.0. Its license is included in `static/vendor/pdfjs/LICENSE`.
+
+## License
+
+WebFileManager is available under the [MIT License](LICENSE).
