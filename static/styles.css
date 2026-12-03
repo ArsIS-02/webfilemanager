@@ -1803,7 +1803,7 @@ body.far-mode .content {
   min-height: 34px;
   padding: 3px 8px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 85px 130px;
+  grid-template-columns: auto minmax(0, 1fr) 85px 130px;
   align-items: center;
   gap: 8px;
   color: var(--muted);
@@ -1824,6 +1824,36 @@ body.far-mode .content {
 .far-row.selected {
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.far-select {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--panel);
+  color: transparent;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+
+.far-select .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.far-row:hover .far-select,
+.far-select:focus-visible,
+.far-row.selected .far-select {
+  opacity: 1;
+}
+
+.far-row.selected .far-select {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
 }
 
 .far-name {
@@ -1920,7 +1950,11 @@ body.far-mode .content {
 
 @media (max-width: 900px) {
   .far-row {
-    grid-template-columns: minmax(0, 1fr) 75px;
+    grid-template-columns: auto minmax(0, 1fr) 75px;
+  }
+
+  .far-select {
+    opacity: .75;
   }
 
   .far-date {

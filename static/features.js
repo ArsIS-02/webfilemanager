@@ -425,10 +425,24 @@ function renderFarPanel(index) {
     const size = document.createElement("span");
     size.className = "far-size";
     size.textContent = item.is_dir ? "—" : formatBytes(item.size);
+    const select = document.createElement("button");
+    select.type = "button";
+    select.className = "far-select";
+    select.title = item.name;
+    select.setAttribute("aria-label", item.name);
+    select.setAttribute("aria-pressed", panel.selected.has(item.path) ? "true" : "false");
+    select.append(icon("check", "select-check"));
+    select.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setFarActive(index);
+      if (panel.selected.has(item.path)) panel.selected.delete(item.path);
+      else panel.selected.add(item.path);
+      renderFarPanel(index);
+    });
     const date = document.createElement("span");
     date.className = "far-date";
     date.textContent = formatDate(item.modified);
-    row.append(name, size, date);
+    row.append(select, name, size, date);
     row.addEventListener("click", (event) => {
       setFarActive(index);
       panel.cursor = itemIndex;
