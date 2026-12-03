@@ -1,3 +1,4 @@
+import hashlib
 import hmac
 import io
 import json
@@ -22,7 +23,7 @@ from flask import Flask, Response, jsonify, render_template, request, send_file,
 from PIL import Image, ImageOps, UnidentifiedImageError
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = Path(__file__).resolve().parent
 ROOT_DIR = Path(os.environ.get("ROOT_DIR", str(BASE_DIR / "data"))).expanduser().resolve(strict=True)
@@ -37,9 +38,11 @@ MAX_UPLOAD_BYTES = int(os.environ.get("WEBFM_MAX_UPLOAD_BYTES", str(16 * 1024**3
 TEXT_FILE_LIMIT = int(os.environ.get("WEBFM_TEXT_FILE_LIMIT", str(2 * 1024**2)))
 TRASH_DIR_NAME = ".webfm-trash"
 UPLOAD_DIR_NAME = ".webfm-uploads"
-RESERVED_DIR_NAMES = {TRASH_DIR_NAME, UPLOAD_DIR_NAME}
+SHARE_DIR_NAME = ".webfm-shares"
+RESERVED_DIR_NAMES = {TRASH_DIR_NAME, UPLOAD_DIR_NAME, SHARE_DIR_NAME}
 TRASH_DIR = ROOT_DIR / TRASH_DIR_NAME
 UPLOAD_DIR = ROOT_DIR / UPLOAD_DIR_NAME
+SHARE_DIR = ROOT_DIR / SHARE_DIR_NAME
 TRASH_RETENTION_SECONDS = int(os.environ.get("WEBFM_TRASH_RETENTION_DAYS", "30")) * 86400
 UPLOAD_SESSION_SECONDS = int(os.environ.get("WEBFM_UPLOAD_SESSION_HOURS", "24")) * 3600
 UPLOAD_CHUNK_BYTES = 4 * 1024**2
@@ -61,7 +64,7 @@ TEXT_EXTENSIONS = {
 
 if not ROOT_DIR.is_dir():
     raise RuntimeError(f"ROOT_DIR is not a directory: {ROOT_DIR}")
-for reserved_dir in (TRASH_DIR, UPLOAD_DIR):
+for reserved_dir in (TRASH_DIR, UPLOAD_DIR, SHARE_DIR):
     if os.path.lexists(reserved_dir) and (reserved_dir.is_symlink() or not reserved_dir.is_dir()):
         raise RuntimeError(f"Reserved path is not a real directory: {reserved_dir}")
 if not AUTH_PASS and not AUTH_PASS_HASH:
@@ -90,6 +93,7 @@ _upload_lock = threading.RLock()
 _tasks = {}
 _tasks_lock = threading.RLock()
 _task_queue = queue.Queue()
+_share_lock = threading.RLock()
 
 
 class InvalidPath(ValueError):
@@ -242,6 +246,71 @@ def prepare_upload_target(parent, name, *, directory=False):
         else:
             target.mkdir()
     return target
+
+
+def save_share(metadata, token_hash):
+    SHARE_DIR.mkdir(mode=0o700, exist_ok=True)
+    descriptor, temp_name = tempfile.mkstemp(prefix=".share-", dir=SHARE_DIR)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as file_obj:
+            json.dump(metadata, file_obj, ensure_ascii=False)
+        os.chmod(temp_name, 0o600)
+        os.replace(temp_name, SHARE_DIR / f"{token_hash}.json")
+    finally:
+        unlink_missing(temp_name)
+
+
+def load_share(token):
+    if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
+        raise ArchiveError("share_not_found", 404)
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    try:
+        with (SHARE_DIR / f"{token_hash}.json").open(encoding="utf-8") as file_obj:
+            metadata = json.load(file_obj)
+    except (FileNotFoundError, json.JSONDecodeError):
+        raise ArchiveError("share_not_found", 404) from None
+    if not isinstance(metadata, dict) or not isinstance(metadata.get("id"), str):
+        raise ArchiveError("share_not_found", 404)
+    if metadata.get("revoked"):
+        raise ArchiveError("share_revoked", 410)
+    expires_ts = metadata.get("expires_ts")
+    if expires_ts is not None and expires_ts <= time.time():
+        raise ArchiveError("share_expired", 410)
+    return metadata, token_hash
+
+
+def share_to_dict(metadata):
+    expires_ts = metadata.get("expires_ts")
+    expired = expires_ts is not None and expires_ts <= time.time()
+    limit = metadata.get("max_downloads", 0)
+    exhausted = bool(limit) and metadata.get("downloads", 0) >= limit
+    return {
+        "id": metadata["id"], "path": metadata["path"], "mode": metadata["mode"],
+        "created": metadata["created"], "expires": metadata.get("expires"),
+        "downloads": metadata.get("downloads", 0), "maxDownloads": limit,
+        "passwordProtected": bool(metadata.get("password_hash")),
+        "revoked": bool(metadata.get("revoked")), "expired": expired,
+        "exhausted": exhausted, "active": not metadata.get("revoked") and not expired and not exhausted,
+    }
+
+
+def share_password_allowed(metadata):
+    if not metadata.get("password_hash"):
+        return True
+    return metadata["id"] in session.get("share_access", [])
+
+
+def consume_share_access(token):
+    with _share_lock:
+        metadata, token_hash = load_share(token)
+        if metadata["mode"] != "download":
+            raise ArchiveError("share_not_found", 404)
+        limit = metadata.get("max_downloads", 0)
+        if limit and metadata.get("downloads", 0) >= limit:
+            raise ArchiveError("download_limit", 410)
+        metadata["downloads"] = metadata.get("downloads", 0) + 1
+        save_share(metadata, token_hash)
+        return metadata
 
 
 def trash_metadata(entry):
@@ -400,8 +469,8 @@ def login_key():
     return request.remote_addr or "unknown"
 
 
-def login_retry_after():
-    key = login_key()
+def login_retry_after(key=None):
+    key = key or login_key()
     now = time.monotonic()
     with _login_lock:
         blocked_until = _login_blocks.get(key, 0)
@@ -414,8 +483,8 @@ def login_retry_after():
     return None
 
 
-def register_login_failure():
-    key = login_key()
+def register_login_failure(key=None):
+    key = key or login_key()
     now = time.monotonic()
     with _login_lock:
         failures = _login_failures[key]
@@ -429,8 +498,8 @@ def register_login_failure():
     return None
 
 
-def clear_login_failures():
-    key = login_key()
+def clear_login_failures(key=None):
+    key = key or login_key()
     with _login_lock:
         _login_failures.pop(key, None)
         _login_blocks.pop(key, None)
@@ -461,7 +530,7 @@ def is_text_file(path, mime=None):
     }
 
 
-def file_response(path, *, attachment=False):
+def file_response(path, *, attachment=False, conditional=True):
     mime, _ = mimetypes.guess_type(path.name)
     if mime in {"image/svg+xml", "text/html", "application/xhtml+xml", "application/xml"}:
         mime = "text/plain"
@@ -470,7 +539,7 @@ def file_response(path, *, attachment=False):
         mimetype=mime or "application/octet-stream",
         as_attachment=attachment,
         download_name=path.name,
-        conditional=True,
+        conditional=conditional,
         max_age=0,
     )
     response.headers["Content-Security-Policy"] = (
@@ -534,7 +603,7 @@ def write_zip(sources, output_name, progress=None):
                     progress(file_count, total_files, relative_path(file_path))
 
 
-def directory_zip_response(path):
+def directory_zip_response(path, *, conditional=True):
     descriptor, temp_name = tempfile.mkstemp(prefix="webfm-download-", suffix=".zip")
     os.close(descriptor)
     try:
@@ -547,7 +616,7 @@ def directory_zip_response(path):
         mimetype="application/zip",
         as_attachment=True,
         download_name=f"{path.name}.zip",
-        conditional=True,
+        conditional=conditional,
         max_age=0,
     )
     response.call_on_close(lambda: unlink_missing(temp_name))
@@ -704,7 +773,7 @@ def security_headers(response):
         "media-src 'self' blob:; frame-src 'self'; worker-src 'self'; object-src 'none'; "
         "base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
     )
-    if request.path.startswith("/api/"):
+    if request.path.startswith(("/api/", "/s/")):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
 
@@ -741,6 +810,227 @@ def index():
 @app.route("/favicon.ico")
 def favicon():
     return send_file(BASE_DIR / "static" / "favicon.ico", mimetype="image/x-icon", max_age=86400)
+
+
+@app.route("/api/shares", methods=["GET", "POST"])
+@require_auth
+def api_shares():
+    if request.method == "GET":
+        items = []
+        with _share_lock:
+            if SHARE_DIR.is_dir():
+                for entry in SHARE_DIR.glob("*.json"):
+                    try:
+                        with entry.open(encoding="utf-8") as file_obj:
+                            metadata = json.load(file_obj)
+                        items.append(share_to_dict(metadata))
+                    except (OSError, ValueError, KeyError, json.JSONDecodeError):
+                        continue
+        items.sort(key=lambda item: item["created"], reverse=True)
+        return jsonify({"items": items})
+    try:
+        data = json_body()
+        mode = data.get("mode", "download")
+        if mode not in {"download", "upload"}:
+            raise ArchiveError("invalid_share", 400)
+        target = safe_path(data.get("path", ""))
+        if mode == "upload" and not target.is_dir():
+            raise ArchiveError("invalid_share", 400)
+        expires_hours = data.get("expiresHours", 168)
+        if isinstance(expires_hours, bool) or not isinstance(expires_hours, (int, float)) or not 0 <= expires_hours <= 8760:
+            raise ArchiveError("invalid_share", 400)
+        max_downloads = data.get("maxDownloads", 0)
+        if isinstance(max_downloads, bool) or not isinstance(max_downloads, int) or not 0 <= max_downloads <= 1000000:
+            raise ArchiveError("invalid_share", 400)
+        password = data.get("password", "")
+        if not isinstance(password, str) or len(password) > 256:
+            raise ArchiveError("invalid_share", 400)
+        now = time.time()
+        expires_ts = now + expires_hours * 3600 if expires_hours else None
+        token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        metadata = {
+            "id": secrets.token_hex(16), "path": relative_path(target), "mode": mode,
+            "created": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "created_ts": now,
+            "expires": datetime.fromtimestamp(expires_ts).astimezone().isoformat(timespec="seconds") if expires_ts else None,
+            "expires_ts": expires_ts, "password_hash": generate_password_hash(password) if password else None,
+            "max_downloads": max_downloads if mode == "download" else 0, "downloads": 0,
+            "revoked": False, "user": session.get("user", AUTH_USER),
+        }
+        with _share_lock:
+            save_share(metadata, token_hash)
+        return jsonify({"share": share_to_dict(metadata), "url": f"/s/{token}"}), 201
+    except ArchiveError:
+        raise
+    except FileNotFoundError:
+        return jsonify({"error": "not_found"}), 404
+    except ValueError:
+        return jsonify({"error": "invalid_share"}), 400
+
+
+@app.route("/api/shares/<share_id>", methods=["DELETE"])
+@require_auth
+def api_share_revoke(share_id):
+    if not re.fullmatch(r"[a-f0-9]{32}", share_id):
+        return jsonify({"error": "not_found"}), 404
+    with _share_lock:
+        if not SHARE_DIR.is_dir():
+            return jsonify({"error": "not_found"}), 404
+        for entry in SHARE_DIR.glob("*.json"):
+            try:
+                with entry.open(encoding="utf-8") as file_obj:
+                    metadata = json.load(file_obj)
+                if metadata.get("id") == share_id and metadata.get("user") == session.get("user", AUTH_USER):
+                    metadata["revoked"] = True
+                    save_share(metadata, entry.stem)
+                    return jsonify({"ok": True, "share": share_to_dict(metadata)})
+            except (OSError, ValueError, json.JSONDecodeError):
+                continue
+    return jsonify({"error": "not_found"}), 404
+
+
+@app.route("/s/<token>")
+def share_page(token):
+    try:
+        load_share(token)
+        initial_error = ""
+        status = 200
+    except ArchiveError as error:
+        initial_error = error.code
+        status = error.status
+    lang = request.args.get("lang", "ru")
+    if lang not in {"ru", "en"}:
+        lang = "ru"
+    return render_template("share.html", initial_error=initial_error, lang=lang), status
+
+
+def shared_target(metadata):
+    try:
+        return safe_path(metadata["path"])
+    except FileNotFoundError:
+        raise ArchiveError("share_not_found", 404) from None
+
+
+@app.route("/s/<token>/info")
+def share_info(token):
+    metadata, _token_hash = load_share(token)
+    if not share_password_allowed(metadata):
+        return jsonify({"error": "password_required"}), 401
+    target = shared_target(metadata)
+    mime, _ = mimetypes.guess_type(target.name)
+    limit = metadata.get("max_downloads", 0)
+    return jsonify({
+        "name": target.name or ROOT_NAME, "path": metadata["path"], "mode": metadata["mode"],
+        "isDir": target.is_dir(), "size": None if target.is_dir() else target.stat().st_size,
+        "mime": "inode/directory" if target.is_dir() else (mime or "application/octet-stream"),
+        "expires": metadata.get("expires"), "downloads": metadata.get("downloads", 0),
+        "maxDownloads": limit, "remaining": max(0, limit - metadata.get("downloads", 0)) if limit else None,
+    })
+
+
+@app.route("/s/<token>/unlock", methods=["POST"])
+def share_unlock(token):
+    metadata, _token_hash = load_share(token)
+    if not metadata.get("password_hash"):
+        return jsonify({"ok": True})
+    key = f"share:{metadata['id']}:{request.remote_addr or 'unknown'}"
+    retry_after = login_retry_after(key)
+    if retry_after:
+        response = jsonify({"error": "too_many_attempts", "retryAfter": retry_after})
+        response.status_code = 429
+        response.headers["Retry-After"] = str(retry_after)
+        return response
+    data = request.get_json(silent=True) or {}
+    password = data.get("password")
+    if not isinstance(password, str) or not check_password_hash(metadata["password_hash"], password):
+        retry_after = register_login_failure(key)
+        if retry_after:
+            response = jsonify({"error": "too_many_attempts", "retryAfter": retry_after})
+            response.status_code = 429
+            response.headers["Retry-After"] = str(retry_after)
+            return response
+        return jsonify({"error": "invalid_credentials"}), 401
+    clear_login_failures(key)
+    access = set(session.get("share_access", []))
+    access.add(metadata["id"])
+    session["share_access"] = list(access)
+    return jsonify({"ok": True})
+
+
+def shared_file(token, attachment):
+    metadata, _token_hash = load_share(token)
+    if not share_password_allowed(metadata):
+        return jsonify({"error": "password_required"}), 401
+    if metadata["mode"] != "download":
+        raise ArchiveError("share_not_found", 404)
+    limit = metadata.get("max_downloads", 0)
+    if limit and metadata.get("downloads", 0) >= limit:
+        raise ArchiveError("download_limit", 410)
+    target = shared_target(metadata)
+    if target.is_dir() and not attachment:
+        return jsonify({"error": "not_file"}), 400
+    if not target.is_dir() and not target.is_file():
+        return jsonify({"error": "not_found"}), 404
+    if attachment:
+        consume_share_access(token)
+    if target.is_dir():
+        return directory_zip_response(target, conditional=False)
+    return file_response(target, attachment=attachment, conditional=False)
+
+
+@app.route("/s/<token>/preview")
+def share_preview(token):
+    return shared_file(token, False)
+
+
+@app.route("/s/<token>/download")
+def share_download(token):
+    return shared_file(token, True)
+
+
+@app.route("/s/<token>/upload", methods=["POST"])
+def share_upload(token):
+    metadata, _token_hash = load_share(token)
+    if not share_password_allowed(metadata):
+        return jsonify({"error": "password_required"}), 401
+    if metadata["mode"] != "upload":
+        return jsonify({"error": "share_not_found"}), 404
+    parent = shared_target(metadata)
+    if not parent.is_dir():
+        return jsonify({"error": "not_directory"}), 400
+    files = request.files.getlist("file")
+    if not files:
+        return jsonify({"error": "empty_upload"}), 400
+    if len(files) > 100:
+        return jsonify({"error": "too_many_files"}), 400
+    saved = []
+    errors = []
+    for file_obj in files:
+        target = None
+        created = False
+        try:
+            name = file_obj.filename.replace("\\", "/").rsplit("/", 1)[-1]
+            validate_name(name)
+            if name in RESERVED_DIR_NAMES:
+                raise InvalidPath("Reserved name")
+            target = new_child(parent, name)
+            if path_exists(target):
+                raise FileExistsError(name)
+            with target.open("xb") as output:
+                created = True
+                shutil.copyfileobj(file_obj.stream, output, length=1024 * 1024)
+            saved.append(name)
+        except FileExistsError:
+            errors.append({"name": file_obj.filename, "error": "exists"})
+        except (ValueError, InvalidPath):
+            errors.append({"name": file_obj.filename, "error": "invalid_name"})
+        except OSError:
+            if created:
+                target.unlink(missing_ok=True)
+            errors.append({"name": file_obj.filename, "error": "write_failed"})
+    status = 200 if not errors else (409 if not saved else 207)
+    return jsonify({"ok": not errors, "saved": saved, "errors": errors}), status
 
 
 def delete_storage_items(paths, progress=None):

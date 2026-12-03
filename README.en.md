@@ -13,6 +13,7 @@ A self-hosted web file manager for a single storage directory. Built with Flask 
 - Trash with restore, permanent deletion, and automatic cleanup after 30 days.
 - Create and extract ZIP archives, download folders as ZIP, and block unsafe paths and symbolic links.
 - Background queue for archiving, extraction, and deletion with progress, current file, notifications, and completed task history.
+- Public links for files and folders: preview and download or receive files without access to the rest of the storage. Expiration, separate password, download limit, and revocation; the token is shown only when created.
 - Preview images, audio, video, text, and PDF files; edit text files with modification conflict detection.
 - Extract text from DOCX, XLSX, PPTX, ODT, and ODS documents. Office previews preserve text and table values, not the original layout.
 - Dual-panel FAR-style mode with `Tab`, arrows, `Insert`, and `F3`–`F8` shortcuts.
@@ -58,6 +59,10 @@ A self-hosted web file manager for a single storage directory. Built with Flask 
 
 ![ZIP creation progress](docs/screenshots/09-background-tasks.png)
 
+### Public links
+
+![File preview through a public link](docs/screenshots/10-public-links.png)
+
 ## Requirements
 
 - Python 3.10 or newer.
@@ -94,7 +99,7 @@ Open `http://127.0.0.1:8081`. The default username is `admin`; the password is t
 
 The built-in Flask server is intended for local evaluation. Use Gunicorn and an HTTPS reverse proxy in production.
 
-Background tasks run in two threads inside the application process. Their list and progress are kept in memory and cleared when the service restarts; completed file changes are preserved. Use one Gunicorn process with multiple threads, as configured in the supplied service unit.
+Background tasks run in two threads inside the application process. Their list and progress are kept in memory and cleared when the service restarts; completed file changes are preserved. Use one Gunicorn process with multiple threads, as configured in the supplied service unit, for a reliable queue and accurate download counters.
 
 ## Configuration
 
@@ -152,6 +157,7 @@ The unit binds Gunicorn to `127.0.0.1:8081`. Configure your reverse proxy to for
 - Enable `WEBFM_TRUST_PROXY` only when requests arrive through exactly one trusted proxy; otherwise clients may spoof forwarding headers.
 - The service account needs write access to `ROOT_DIR` for uploads and file operations.
 - Trash uses the `.webfm-trash` service directory and consumes storage space. Permanent deletion and emptying the trash are irreversible; keep independent backups of important data.
+- A public link is a secret that exposes the selected file or the entire contents of the selected folder. Share it only with the intended recipient and use HTTPS, expiration, a separate password, and a download limit. File-receiving links do not allow reading or overwriting content. Metadata and token hashes are stored in `.webfm-shares`; deleting or renaming the source makes the link stop working.
 - This is a single-user file manager, not a multi-tenant permission system.
 
 ## Third-party components

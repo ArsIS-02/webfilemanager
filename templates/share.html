@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="{{ lang }}" data-lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>WebFileManager</title>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico', v='3.4') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='3.4') }}">
+  <script src="{{ url_for('static', filename='share.js', v='3.4') }}" defer></script>
+</head>
+<body class="share-page" data-initial-error="{{ initial_error }}">
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M3 7.5V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 9h18"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m-5-5 5 5 5-5M4 19v2h16v-2"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="m12 3 10 18H2Z"/><path d="M12 9v5m0 3v.1"/></symbol>
+  </svg>
+
+  <header class="share-header">
+    <div class="share-header-brand"><span class="brand-mark"><svg class="icon"><use href="#i-logo"></use></svg></span><strong>WebFileManager</strong></div>
+    <div class="share-header-actions">
+      <button class="text-button" id="shareLang" type="button">RU / EN</button>
+      <button class="icon-button" id="shareTheme" type="button" aria-label="Theme" title="Theme"><svg class="icon"><use href="#i-moon"></use></svg></button>
+    </div>
+  </header>
+
+  <main class="share-main">
+    <section class="share-card">
+      <div class="share-state" id="shareLoading"><span class="spinner"></span><span data-i18n="loading">Загрузка…</span></div>
+
+      <section id="sharePasswordPanel" hidden>
+        <div class="share-title-icon"><svg class="icon"><use href="#i-logo"></use></svg></div>
+        <h1 data-i18n="passwordTitle">Ссылка защищена паролем</h1>
+        <p class="muted" data-i18n="passwordHint">Введите пароль, чтобы открыть доступ.</p>
+        <form class="share-password-form" id="sharePasswordForm">
+          <label class="field"><span data-i18n="password">Пароль</span><input id="sharePassword" type="password" autocomplete="current-password" maxlength="256" required></label>
+          <p class="form-error" id="sharePasswordError" role="alert" hidden></p>
+          <button class="button primary wide" id="shareUnlock" type="submit" data-i18n="unlock">Продолжить</button>
+        </form>
+      </section>
+
+      <section id="shareDownloadPanel" hidden>
+        <div class="share-item-heading">
+          <div class="share-title-icon"><svg class="icon"><use id="shareItemIcon" href="#i-file"></use></svg></div>
+          <div><h1 id="shareName"></h1><p class="muted" id="shareMeta"></p></div>
+        </div>
+        <p class="share-availability" id="shareAvailability"></p>
+        <div class="share-preview" id="sharePreview" hidden></div>
+        <p class="form-hint" id="shareFolderHint" data-i18n="folderDownloadHint" hidden>Папка будет скачана в виде ZIP-архива.</p>
+        <a class="button primary wide" id="shareDownloadLink" href="#"><svg class="icon"><use href="#i-download"></use></svg><span id="shareDownloadText" data-i18n="download">Скачать</span></a>
+      </section>
+
+      <section id="shareUploadPanel" hidden>
+        <div class="share-title-icon"><svg class="icon"><use href="#i-upload"></use></svg></div>
+        <h1 data-i18n="uploadTitle">Загрузка файлов</h1>
+        <p class="muted" id="shareUploadHint"></p>
+        <div class="share-dropzone" id="shareDropzone">
+          <svg class="empty-icon"><use href="#i-upload"></use></svg>
+          <strong data-i18n="dropFiles">Перетащите файлы сюда</strong>
+          <span class="muted small" data-i18n="uploadLimit">До 100 файлов за один раз</span>
+          <button class="button secondary" id="shareChooseFiles" type="button" data-i18n="chooseFiles">Выбрать файлы</button>
+        </div>
+        <input id="shareFilePicker" type="file" multiple hidden>
+        <ul class="share-file-list" id="shareFileList" hidden></ul>
+        <div class="share-upload-progress" id="shareUploadProgress" hidden><div class="storage-track"><div class="storage-fill" id="shareUploadFill"></div></div><span class="muted small" id="shareUploadPercent">0%</span></div>
+        <p class="share-upload-result" id="shareUploadResult" role="status" hidden></p>
+        <p class="share-availability" id="shareUploadAvailability"></p>
+        <button class="button primary wide" id="shareUploadButton" type="button" disabled><svg class="icon"><use href="#i-upload"></use></svg><span data-i18n="upload">Загрузить</span></button>
+      </section>
+
+      <section class="share-state share-error-state" id="shareErrorPanel" hidden>
+        <svg class="empty-icon"><use href="#i-warning"></use></svg>
+        <h1 data-i18n="errorTitle">Ссылка недоступна</h1>
+        <p class="muted" id="shareErrorText"></p>
+        <button class="button secondary" id="shareRetry" type="button" data-i18n="retry">Повторить</button>
+      </section>
+    </section>
+    <footer class="share-footer">WebFileManager 3.4</footer>
+  </main>
+</body>
+</html>

@@ -2129,6 +2129,82 @@ body.far-mode .content {
   white-space: nowrap;
 }
 
+.shares-modal {
+  width: min(100%, 760px);
+}
+
+.shares-body {
+  padding-top: 0;
+}
+
+#shareFields,
+#shareResult {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.share-item-name {
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+#btnCopyShare {
+  margin-top: 2px;
+}
+
+.share-list {
+  max-height: 55dvh;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: auto;
+}
+
+.share-row {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.share-row:last-child {
+  border-bottom: 0;
+}
+
+.share-row.inactive {
+  opacity: .65;
+}
+
+.share-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.share-name,
+.share-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-name {
+  font-weight: 600;
+}
+
+.share-meta,
+.share-status {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.share-row.active .share-status {
+  color: var(--success);
+}
+
 .tasks-modal {
   width: min(100%, 720px);
 }
@@ -2241,5 +2317,286 @@ body.far-mode .content {
 
   #btnEmptyTrash {
     padding-inline: 10px;
+  }
+}
+
+
+.share-page {
+  overflow: auto;
+  background:
+    radial-gradient(circle at 15% 15%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 35%),
+    radial-gradient(circle at 85% 85%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 30%),
+    var(--bg);
+}
+
+.share-header {
+  width: min(calc(100% - 40px), 1120px);
+  min-height: 72px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.share-header-brand,
+.share-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.share-header .brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.share-main {
+  width: min(calc(100% - 40px), 680px);
+  margin: 0 auto;
+  padding: 36px 0 24px;
+}
+
+.share-card {
+  min-height: 340px;
+  padding: 36px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+}
+
+#sharePasswordPanel,
+#shareDownloadPanel,
+#shareUploadPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.share-title-icon {
+  width: 54px;
+  height: 54px;
+  margin-bottom: 4px;
+  border-radius: 15px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.share-title-icon .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.share-password-form {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.share-item-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.share-item-heading > div:last-child {
+  min-width: 0;
+}
+
+.share-item-heading h1 {
+  overflow-wrap: anywhere;
+}
+
+.share-item-heading p {
+  margin-top: 5px;
+}
+
+.share-availability {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.share-preview {
+  max-height: 58dvh;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: auto;
+  background: var(--panel-soft);
+  display: grid;
+  place-items: center;
+}
+
+.share-preview img,
+.share-preview video {
+  width: 100%;
+  max-height: 58dvh;
+  display: block;
+  object-fit: contain;
+}
+
+.share-preview audio {
+  width: calc(100% - 32px);
+  margin: 24px 16px;
+}
+
+.share-preview iframe {
+  width: 100%;
+  height: 58dvh;
+  border: 0;
+  background: #fff;
+}
+
+.share-preview pre {
+  width: 100%;
+  max-height: 58dvh;
+  margin: 0;
+  padding: 18px;
+  overflow: auto;
+  color: var(--text);
+  font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.share-preview > p {
+  padding: 20px;
+}
+
+#shareDownloadLink {
+  margin-top: 2px;
+  text-decoration: none;
+}
+
+.share-dropzone {
+  padding: 28px 20px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  transition: border-color .15s, background .15s;
+}
+
+.share-dropzone.dragging {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.share-dropzone .empty-icon {
+  width: 42px;
+  height: 42px;
+  color: var(--accent);
+}
+
+.share-dropzone .button {
+  margin-top: 6px;
+}
+
+.share-file-list {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: auto;
+  list-style: none;
+}
+
+.share-file-list li {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.share-file-list li:last-child {
+  border-bottom: 0;
+}
+
+.share-file-list li > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-file-list li > span:last-child {
+  flex: 0 0 auto;
+}
+
+.share-upload-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.share-upload-result {
+  color: var(--success);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.share-upload-result.error {
+  color: var(--danger);
+}
+
+.share-state {
+  min-height: 266px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+}
+
+#shareLoading {
+  flex-direction: row;
+  gap: 12px;
+}
+
+.share-error-state .empty-icon {
+  color: var(--warning);
+}
+
+.share-error-state .button {
+  margin-top: 6px;
+}
+
+.share-footer {
+  padding: 18px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .share-header,
+  .share-main {
+    width: min(calc(100% - 28px), 680px);
+  }
+
+  .share-main {
+    padding-top: 16px;
+  }
+
+  .share-card {
+    padding: 24px 20px;
+    border-radius: 16px;
+  }
+
+  .share-item-heading {
+    align-items: flex-start;
   }
 }

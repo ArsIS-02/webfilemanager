@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>WebFileManager</title>
-  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico', v='3.3') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='3.3') }}">
-  <script src="{{ url_for('static', filename='app.js', v='3.3') }}" defer></script>
-  <script src="{{ url_for('static', filename='features.js', v='3.3') }}" defer></script>
-  <script src="{{ url_for('static', filename='uploads.js', v='3.3') }}" defer></script>
-  <script src="{{ url_for('static', filename='tasks.js', v='3.3') }}" defer></script>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico', v='3.4') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='3.4') }}">
+  <script src="{{ url_for('static', filename='app.js', v='3.4') }}" defer></script>
+  <script src="{{ url_for('static', filename='features.js', v='3.4') }}" defer></script>
+  <script src="{{ url_for('static', filename='uploads.js', v='3.4') }}" defer></script>
+  <script src="{{ url_for('static', filename='tasks.js', v='3.4') }}" defer></script>
+  <script src="{{ url_for('static', filename='shares.js', v='3.4') }}" defer></script>
 </head>
 <body>
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -54,6 +55,7 @@
     <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13.5v-3l-2-.7a7 7 0 0 0-.7-1.7l.9-1.9-2.1-2.1-1.9.9a7 7 0 0 0-1.7-.7l-.7-2h-3l-.7 2a7 7 0 0 0-1.7.7l-1.9-.9-2.1 2.1.9 1.9a7 7 0 0 0-.7 1.7l-2 .7v3l2 .7a7 7 0 0 0 .7 1.7l-.9 1.9 2.1 2.1 1.9-.9a7 7 0 0 0 1.7.7l.7 2h3l.7-2a7 7 0 0 0 1.7-.7l1.9.9 2.1-2.1-.9-1.9a7 7 0 0 0 .7-1.7Z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"/></symbol>
   </svg>
 
   <section class="login-screen" id="loginScreen">
@@ -116,6 +118,7 @@
         <nav class="sidebar-nav" aria-label="Storage">
           <p class="sidebar-label" data-i18n="storage">Хранилище</p>
           <button class="sidebar-item active" id="rootLink" type="button"><svg class="icon"><use href="#i-home"></use></svg><span id="rootName">Files</span></button>
+          <button class="sidebar-item" id="sharesLink" type="button"><svg class="icon"><use href="#i-link"></use></svg><span data-i18n="shares">Ссылки</span></button>
           <button class="sidebar-item" id="trashLink" type="button"><svg class="icon"><use href="#i-trash"></use></svg><span data-i18n="trash">Корзина</span></button>
         </nav>
         <div class="sidebar-group" id="favoriteSection" hidden>
@@ -132,7 +135,7 @@
             <div class="storage-track"><div class="storage-fill" id="storageFill"></div></div>
             <p class="muted small" id="storageText">—</p>
           </div>
-          <p class="version">WebFileManager 3.3</p>
+          <p class="version">WebFileManager 3.4</p>
         </div>
       </aside>
       <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close menu" hidden></button>
@@ -160,6 +163,7 @@
             <button class="button compact secondary" id="btnCopy" type="button"><svg class="icon"><use href="#i-copy"></use></svg><span data-i18n="copy">Копировать</span></button>
             <button class="button compact secondary" id="btnCut" type="button"><svg class="icon"><use href="#i-move"></use></svg><span data-i18n="cut">Вырезать</span></button>
             <button class="button compact secondary" id="btnMove" type="button"><svg class="icon"><use href="#i-move"></use></svg><span data-i18n="move">Переместить</span></button>
+            <button class="button compact secondary" id="btnShare" type="button" disabled><svg class="icon"><use href="#i-link"></use></svg><span data-i18n="share">Поделиться</span></button>
             <button class="button compact secondary" id="btnArchive" type="button"><svg class="icon"><use href="#i-archive"></use></svg><span data-i18n="archive">Архивировать</span></button>
             <button class="button compact secondary" id="btnDownload" type="button"><svg class="icon"><use href="#i-download"></use></svg><span data-i18n="download">Скачать</span></button>
             <button class="button compact danger" id="btnDelete" type="button"><svg class="icon"><use href="#i-trash"></use></svg><span data-i18n="delete">Удалить</span></button>
@@ -243,6 +247,7 @@
   <div class="context-menu" id="contextMenu" role="menu" hidden>
     <button id="ctxOpen" type="button" role="menuitem"><svg class="icon"><use href="#i-eye"></use></svg><span data-i18n="open">Открыть</span></button>
     <button id="ctxDownload" type="button" role="menuitem"><svg class="icon"><use href="#i-download"></use></svg><span data-i18n="download">Скачать</span></button>
+    <button id="ctxShare" type="button" role="menuitem"><svg class="icon"><use href="#i-link"></use></svg><span data-i18n="share">Поделиться</span></button>
     <button id="ctxArchive" type="button" role="menuitem"><svg class="icon"><use href="#i-archive"></use></svg><span data-i18n="archive">Архивировать</span></button>
     <button id="ctxExtract" type="button" role="menuitem" hidden><svg class="icon"><use href="#i-upload"></use></svg><span data-i18n="extract">Распаковать</span></button>
     <button id="ctxFavorite" type="button" role="menuitem"><svg class="icon"><use href="#i-star"></use></svg><span data-i18n="addFavorite">В избранное</span></button>
@@ -322,6 +327,34 @@
         <div class="empty-state" id="trashEmpty" hidden><svg class="empty-icon"><use href="#i-trash"></use></svg><h3 data-i18n="trashEmpty">Корзина пуста</h3></div>
       </div>
       <footer class="modal-footer"><button class="button danger" id="btnEmptyTrash" type="button" data-i18n="emptyTrash">Очистить корзину</button><span class="status-spacer"></span><button class="button secondary modal-cancel" type="button" data-i18n="done">Готово</button></footer>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="sharesModal" hidden>
+    <section class="modal shares-modal" role="dialog" aria-modal="true" aria-labelledby="sharesTitle">
+      <header class="modal-header"><h2 id="sharesTitle" data-i18n="shares">Ссылки</h2><button class="icon-button modal-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button></header>
+      <div class="modal-body shares-body"><p class="form-hint" data-i18n="sharesHint">Токен ссылки показывается только при создании. Здесь можно проверить параметры и отозвать доступ.</p><div class="share-list" id="shareList"></div><div class="empty-state" id="shareEmpty" hidden><svg class="empty-icon"><use href="#i-link"></use></svg><h3 data-i18n="shareEmpty">Ссылок пока нет</h3></div></div>
+      <footer class="modal-footer"><button class="button secondary modal-cancel" type="button" data-i18n="done">Готово</button></footer>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="shareCreateModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="shareCreateTitle">
+      <header class="modal-header"><h2 id="shareCreateTitle" data-i18n="shareCreateTitle">Создать ссылку</h2><button class="icon-button modal-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-x"></use></svg></button></header>
+      <form id="shareForm">
+        <div class="modal-body">
+          <p class="share-item-name" id="shareItemName"></p>
+          <div id="shareFields">
+            <label class="field"><span data-i18n="shareMode">Режим доступа</span><select id="shareMode"><option value="download" data-i18n="shareDownload">Просмотр и скачивание</option><option value="upload" data-i18n="shareUpload">Приём файлов</option></select></label>
+            <label class="field"><span data-i18n="shareExpiry">Срок действия</span><select id="shareExpiry"><option value="1" data-i18n="expiryHour">1 час</option><option value="24" data-i18n="expiryDay">1 день</option><option value="168" selected data-i18n="expiryWeek">7 дней</option><option value="720" data-i18n="expiryMonth">30 дней</option><option value="0" data-i18n="expiryNever">Без срока</option></select></label>
+            <label class="field"><span data-i18n="sharePassword">Пароль (необязательно)</span><input id="sharePassword" type="password" autocomplete="new-password" maxlength="256"></label>
+            <label class="field" id="shareLimitField"><span data-i18n="shareLimit">Лимит скачиваний, 0 — без ограничений</span><input id="shareLimit" type="number" min="0" max="1000000" step="1" value="0"></label>
+          </div>
+          <div id="shareResult" hidden><label class="field"><span data-i18n="shareReady">Ссылка готова</span><input id="shareUrl" type="text" readonly></label><p class="form-hint" data-i18n="shareTokenHint">Сохраните ссылку сейчас: после закрытия окна токен будет недоступен.</p><button class="button secondary wide" id="btnCopyShare" type="button" data-i18n="copyLink">Копировать ссылку</button></div>
+          <p class="form-error" id="shareError" role="alert" hidden></p>
+        </div>
+        <footer class="modal-footer"><button class="button secondary modal-cancel" type="button" data-i18n="cancel">Отмена</button><button class="button primary" id="shareConfirm" type="submit" data-i18n="create">Создать</button></footer>
+      </form>
     </section>
   </div>
 
