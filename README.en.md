@@ -7,7 +7,9 @@ A self-hosted web file manager for a single storage directory. Built with Flask 
 ## Features
 
 - Grid and list views, image thumbnails, sorting, recursive search, favorites, and recent files.
-- Upload by file picker or drag and drop; create, rename, copy, move, and download files and folders.
+- Upload files and folders by picker or drag and drop with directory structure preserved; queue with pause, cancellation, retries, and resume from the server-acknowledged offset.
+- Choose to overwrite, keep both, or skip on name conflicts; per-file progress, transfer speed, and time remaining.
+- Create, rename, copy, move, and download files and folders.
 - Trash with restore, permanent deletion, and automatic cleanup after 30 days.
 - Create and extract ZIP archives, download folders as ZIP, and block unsafe paths and symbolic links.
 - Preview images, audio, video, text, and PDF files; edit text files with modification conflict detection.
@@ -46,6 +48,10 @@ A self-hosted web file manager for a single storage directory. Built with Flask 
 ### Trash
 
 ![Trash with file restoration](docs/screenshots/07-trash.png)
+
+### Upload queue
+
+![Pause and resume in the upload queue](docs/screenshots/08-upload-queue.png)
 
 ## Requirements
 
@@ -99,7 +105,8 @@ The application reads environment variables; it does not load `.env` automatical
 | `PORT` | `8081` | Listen port used by `python app.py`. |
 | `WEBFM_SECURE_COOKIE` | `0` | Set to `1` when the application is accessed through HTTPS. |
 | `WEBFM_TRUST_PROXY` | `0` | Set to `1` only behind one trusted reverse proxy. |
-| `WEBFM_MAX_UPLOAD_BYTES` | `17179869184` | Maximum request size (16 GiB). |
+| `WEBFM_MAX_UPLOAD_BYTES` | `17179869184` | Maximum size of one file (16 GiB). |
+| `WEBFM_UPLOAD_SESSION_HOURS` | `24` | How long incomplete uploads are kept for resume; `0` disables automatic cleanup. |
 | `WEBFM_TEXT_FILE_LIMIT` | `2097152` | Maximum text preview/edit size (2 MiB). |
 | `WEBFM_TRASH_RETENTION_DAYS` | `30` | Number of days to keep trash items; `0` disables automatic cleanup. |
 | `WEBFM_ARCHIVE_MAX_BYTES` | `10737418240` | Maximum total uncompressed file size for a ZIP operation (10 GiB). |

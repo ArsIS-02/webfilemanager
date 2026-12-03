@@ -35,8 +35,13 @@ HOST = os.environ.get("HOST", "127.0.0.1")
 MAX_UPLOAD_BYTES = int(os.environ.get("WEBFM_MAX_UPLOAD_BYTES", str(16 * 1024**3)))
 TEXT_FILE_LIMIT = int(os.environ.get("WEBFM_TEXT_FILE_LIMIT", str(2 * 1024**2)))
 TRASH_DIR_NAME = ".webfm-trash"
+UPLOAD_DIR_NAME = ".webfm-uploads"
+RESERVED_DIR_NAMES = {TRASH_DIR_NAME, UPLOAD_DIR_NAME}
 TRASH_DIR = ROOT_DIR / TRASH_DIR_NAME
+UPLOAD_DIR = ROOT_DIR / UPLOAD_DIR_NAME
 TRASH_RETENTION_SECONDS = int(os.environ.get("WEBFM_TRASH_RETENTION_DAYS", "30")) * 86400
+UPLOAD_SESSION_SECONDS = int(os.environ.get("WEBFM_UPLOAD_SESSION_HOURS", "24")) * 3600
+UPLOAD_CHUNK_BYTES = 4 * 1024**2
 ARCHIVE_MAX_BYTES = int(os.environ.get("WEBFM_ARCHIVE_MAX_BYTES", str(10 * 1024**3)))
 ARCHIVE_MAX_FILES = int(os.environ.get("WEBFM_ARCHIVE_MAX_FILES", "10000"))
 SEARCH_MAX_RESULTS = 200
@@ -55,8 +60,9 @@ TEXT_EXTENSIONS = {
 
 if not ROOT_DIR.is_dir():
     raise RuntimeError(f"ROOT_DIR is not a directory: {ROOT_DIR}")
-if os.path.lexists(TRASH_DIR) and (TRASH_DIR.is_symlink() or not TRASH_DIR.is_dir()):
-    raise RuntimeError(f"Reserved trash path is not a real directory: {TRASH_DIR}")
+for reserved_dir in (TRASH_DIR, UPLOAD_DIR):
+    if os.path.lexists(reserved_dir) and (reserved_dir.is_symlink() or not reserved_dir.is_dir()):
+        raise RuntimeError(f"Reserved path is not a real directory: {reserved_dir}")
 if not AUTH_PASS and not AUTH_PASS_HASH:
     raise RuntimeError("Set WEBFM_PASS_HASH or WEBFM_PASS")
 if not SECRET_KEY:
@@ -79,6 +85,7 @@ Image.MAX_IMAGE_PIXELS = 50_000_000
 _login_failures = defaultdict(deque)
 _login_blocks = {}
 _login_lock = threading.Lock()
+_upload_lock = threading.RLock()
 
 
 class InvalidPath(ValueError):
@@ -112,8 +119,8 @@ def safe_path(rel_path="", *, follow_final=True):
     raw_path = Path(rel_path)
     if raw_path.is_absolute():
         raise InvalidPath("Absolute paths are not allowed")
-    if TRASH_DIR_NAME in raw_path.parts:
-        raise InvalidPath("The trash directory is not accessible")
+    if RESERVED_DIR_NAMES.intersection(raw_path.parts):
+        raise InvalidPath("A reserved directory is not accessible")
 
     if follow_final:
         target = (ROOT_DIR / raw_path).resolve(strict=True)
@@ -152,6 +159,85 @@ def unlink_missing(path):
         os.unlink(path)
     except FileNotFoundError:
         pass
+
+
+def purge_uploads():
+    if not UPLOAD_SESSION_SECONDS or not UPLOAD_DIR.is_dir():
+        return
+    cutoff = time.time() - UPLOAD_SESSION_SECONDS
+    for entry in UPLOAD_DIR.iterdir():
+        try:
+            if entry.is_symlink() or not entry.is_dir():
+                continue
+            payload = entry / "payload"
+            changed = max(entry.stat().st_mtime, payload.stat(follow_symlinks=False).st_mtime)
+            if changed < cutoff:
+                shutil.rmtree(entry)
+        except OSError:
+            continue
+
+
+def upload_session(upload_id):
+    if not isinstance(upload_id, str) or not re.fullmatch(r"[a-f0-9]{32}", upload_id):
+        raise ValueError("Invalid upload session")
+    entry = UPLOAD_DIR / upload_id
+    if not entry.is_dir() or entry.is_symlink():
+        raise FileNotFoundError(upload_id)
+    with (entry / "metadata.json").open(encoding="utf-8") as file_obj:
+        metadata = json.load(file_obj)
+    if not isinstance(metadata, dict) or not isinstance(metadata.get("target"), str):
+        raise ValueError("Invalid upload metadata")
+    if not isinstance(metadata.get("size"), int) or metadata["size"] < 0:
+        raise ValueError("Invalid upload metadata")
+    return entry, metadata
+
+
+def upload_status(upload_id, metadata):
+    payload = UPLOAD_DIR / upload_id / "payload"
+    received = payload.stat(follow_symlinks=False).st_size if path_exists(payload) else 0
+    return {
+        "id": upload_id,
+        "target": metadata["target"],
+        "size": metadata["size"],
+        "received": received,
+        "chunkBytes": UPLOAD_CHUNK_BYTES,
+    }
+
+
+def unique_upload_target(target):
+    counter = 1
+    while True:
+        name = f"{target.stem} ({counter}){target.suffix}"
+        candidate = target.with_name(name)
+        if not path_exists(candidate):
+            return candidate
+        counter += 1
+
+
+def prepare_upload_target(parent, name, *, directory=False):
+    if not isinstance(name, str) or not name:
+        raise ValueError("Invalid upload name")
+    parts = name.split("/")
+    for part in parts:
+        validate_name(part)
+        if part in RESERVED_DIR_NAMES:
+            raise InvalidPath("A reserved directory is not accessible")
+    current = parent
+    for part in parts[:-1]:
+        current = new_child(current, part)
+        if path_exists(current):
+            if current.is_symlink() or not current.is_dir():
+                raise NotADirectoryError(name)
+        else:
+            current.mkdir()
+    target = new_child(current, parts[-1])
+    if directory:
+        if path_exists(target):
+            if target.is_symlink() or not target.is_dir():
+                raise FileExistsError(name)
+        else:
+            target.mkdir()
+    return target
 
 
 def trash_metadata(entry):
@@ -400,8 +486,8 @@ def write_zip(sources, output_name):
             if source.is_dir():
                 for current, directories, files in os.walk(source, followlinks=False):
                     current_path = Path(current)
-                    if current_path == ROOT_DIR and TRASH_DIR_NAME in directories:
-                        directories.remove(TRASH_DIR_NAME)
+                    if current_path == ROOT_DIR:
+                        directories[:] = [name for name in directories if name not in RESERVED_DIR_NAMES]
                     if any((current_path / name).is_symlink() for name in [*directories, *files]):
                         raise ArchiveError("unsupported_symlink", 415)
                     directories.sort(key=str.casefold)
@@ -458,7 +544,7 @@ def validated_archive_path(info):
     path = PurePosixPath(name)
     if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
         raise ArchiveError("invalid_archive", 415)
-    if path.parts[0] == TRASH_DIR_NAME or ":" in path.parts[0]:
+    if path.parts[0] in RESERVED_DIR_NAMES or ":" in path.parts[0]:
         raise ArchiveError("invalid_archive", 415)
     mode = info.external_attr >> 16
     if stat.S_IFMT(mode) not in {0, stat.S_IFREG, stat.S_IFDIR}:
@@ -731,7 +817,7 @@ def api_files():
     try:
         with os.scandir(directory) as entries:
             for entry in entries:
-                if directory == ROOT_DIR and entry.name == TRASH_DIR_NAME:
+                if directory == ROOT_DIR and entry.name in RESERVED_DIR_NAMES:
                     continue
                 if query and query not in entry.name.casefold():
                     continue
@@ -785,7 +871,7 @@ def api_search():
                     if len(items) >= SEARCH_MAX_RESULTS or scanned > SEARCH_MAX_SCANNED or time.monotonic() > deadline:
                         truncated = True
                         break
-                    if current == ROOT_DIR and entry.name == TRASH_DIR_NAME:
+                    if current == ROOT_DIR and entry.name in RESERVED_DIR_NAMES:
                         continue
                     try:
                         if query in entry.name.casefold():
@@ -1071,6 +1157,146 @@ def api_extract():
         if stage:
             shutil.rmtree(stage, ignore_errors=True)
     return jsonify({"ok": True, "extracted": len(top_level)})
+
+
+@app.route("/api/uploads", methods=["POST"])
+@require_auth
+def api_upload_create():
+    try:
+        data = json_body()
+        parent = safe_path(data.get("path", ""))
+        if not parent.is_dir():
+            return jsonify({"error": "not_directory"}), 400
+        directory = data.get("directory") is True
+        with _upload_lock:
+            purge_uploads()
+            UPLOAD_DIR.mkdir(mode=0o700, exist_ok=True)
+            target = prepare_upload_target(parent, data.get("name"), directory=directory)
+            if directory:
+                return jsonify({"ok": True, "target": relative_path(target), "directory": True}), 201
+
+            size = data.get("size")
+            if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+                return jsonify({"error": "invalid_upload"}), 400
+            if size > MAX_UPLOAD_BYTES:
+                return jsonify({"error": "upload_too_large"}), 413
+            conflict = data.get("conflict", "error")
+            if conflict not in {"error", "overwrite", "rename", "skip"}:
+                return jsonify({"error": "invalid_upload"}), 400
+            if path_exists(target):
+                if conflict == "skip":
+                    return jsonify({"ok": True, "skipped": True, "target": relative_path(target)})
+                if conflict == "rename":
+                    target = unique_upload_target(target)
+                elif conflict == "error" or target.is_symlink() or not target.is_file():
+                    return jsonify({"error": "exists", "name": target.name}), 409
+
+            modified = data.get("modified")
+            if modified is not None and (isinstance(modified, bool) or not isinstance(modified, (int, float)) or modified < 0):
+                return jsonify({"error": "invalid_upload"}), 400
+            upload_id = secrets.token_hex(16)
+            entry = UPLOAD_DIR / upload_id
+            entry.mkdir()
+            (entry / "payload").touch()
+            metadata = {
+                "target": relative_path(target),
+                "size": size,
+                "modified": modified,
+                "conflict": conflict,
+                "created_ts": time.time(),
+            }
+            with (entry / "metadata.json").open("w", encoding="utf-8") as file_obj:
+                json.dump(metadata, file_obj, ensure_ascii=False)
+            return jsonify({"ok": True, **upload_status(upload_id, metadata)}), 201
+    except InvalidPath:
+        raise
+    except NotADirectoryError:
+        return jsonify({"error": "invalid_destination"}), 400
+    except FileExistsError:
+        return jsonify({"error": "exists"}), 409
+    except FileNotFoundError:
+        return jsonify({"error": "not_found"}), 404
+    except PermissionError:
+        return jsonify({"error": "permission_denied"}), 403
+    except ValueError:
+        return jsonify({"error": "invalid_upload"}), 400
+
+
+@app.route("/api/uploads/<upload_id>", methods=["GET", "PUT", "DELETE"])
+@require_auth
+def api_upload_chunk(upload_id):
+    try:
+        with _upload_lock:
+            entry, metadata = upload_session(upload_id)
+            if request.method == "DELETE":
+                shutil.rmtree(entry)
+                return jsonify({"ok": True})
+            if request.method == "GET":
+                return jsonify({"ok": True, **upload_status(upload_id, metadata)})
+
+            payload = entry / "payload"
+            received = payload.stat(follow_symlinks=False).st_size
+            try:
+                offset = int(request.args.get("offset", ""))
+            except ValueError:
+                return jsonify({"error": "invalid_chunk"}), 400
+            if offset != received:
+                return jsonify({"error": "upload_offset", **upload_status(upload_id, metadata)}), 409
+            length = request.content_length
+            remaining = metadata["size"] - received
+            if length is None:
+                return jsonify({"error": "invalid_chunk"}), 411
+            if length <= 0 or length > min(UPLOAD_CHUNK_BYTES, remaining):
+                return jsonify({"error": "invalid_chunk", **upload_status(upload_id, metadata)}), 400
+            content = request.stream.read(length)
+            if len(content) != length:
+                return jsonify({"error": "invalid_chunk"}), 400
+            with payload.open("ab") as output:
+                output.write(content)
+                output.flush()
+            return jsonify({"ok": True, **upload_status(upload_id, metadata)})
+    except FileNotFoundError:
+        return jsonify({"error": "upload_not_found"}), 404
+    except PermissionError:
+        return jsonify({"error": "permission_denied"}), 403
+    except ValueError:
+        return jsonify({"error": "invalid_upload"}), 400
+
+
+@app.route("/api/uploads/<upload_id>/complete", methods=["POST"])
+@require_auth
+def api_upload_complete(upload_id):
+    try:
+        with _upload_lock:
+            entry, metadata = upload_session(upload_id)
+            payload = entry / "payload"
+            received = payload.stat(follow_symlinks=False).st_size
+            if received != metadata["size"]:
+                return jsonify({"error": "upload_incomplete", **upload_status(upload_id, metadata)}), 409
+            target = safe_path(metadata["target"], follow_final=False)
+            conflict = metadata.get("conflict", "error")
+            if path_exists(target):
+                if conflict == "skip":
+                    shutil.rmtree(entry)
+                    return jsonify({"ok": True, "skipped": True, "target": relative_path(target)})
+                if conflict == "rename":
+                    target = unique_upload_target(target)
+                elif conflict != "overwrite" or target.is_symlink() or not target.is_file():
+                    return jsonify({"error": "exists", "name": target.name}), 409
+            modified = metadata.get("modified")
+            if modified is not None:
+                os.utime(payload, (modified / 1000, modified / 1000))
+            os.replace(payload, target)
+            shutil.rmtree(entry)
+            return jsonify({"ok": True, "saved": True, "target": relative_path(target)}), 201
+    except InvalidPath:
+        raise
+    except FileNotFoundError:
+        return jsonify({"error": "not_found"}), 404
+    except PermissionError:
+        return jsonify({"error": "permission_denied"}), 403
+    except ValueError:
+        return jsonify({"error": "invalid_upload"}), 400
 
 
 @app.route("/api/upload", methods=["POST"])

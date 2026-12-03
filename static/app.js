@@ -542,7 +542,7 @@ function bindItemEvents(element, item) {
       element.classList.remove("drop-target");
       $("dropOverlay").hidden = true;
       if (event.dataTransfer.files.length) {
-        await uploadFiles(event.dataTransfer.files, item.path);
+        await uploadDroppedItems(event.dataTransfer, item.path);
         return;
       }
       const raw = event.dataTransfer.getData("application/x-webfm-paths");
@@ -983,57 +983,6 @@ function clearDropTargets() {
   document.querySelectorAll(".drop-target").forEach((element) => element.classList.remove("drop-target"));
 }
 
-function uploadFiles(files, destination = null) {
-  if (!files.length || state.uploading) return Promise.resolve();
-  const targetPath = destination ?? (typeof isFarMode === "function" && isFarMode() ? farActive().path : state.path);
-  state.uploading = true;
-  const form = new FormData();
-  Array.from(files).forEach((file) => form.append("file", file, file.name));
-  $("uploadProgress").hidden = false;
-  $("uploadProgressFill").style.width = "0%";
-  $("uploadPercent").textContent = "0%";
-  $("uploadLabel").textContent = t("uploadOf", { name: files[0].name })
-    + (files.length > 1 ? t("moreFiles", { count: files.length - 1 }) : "");
-
-  return new Promise((resolve) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `/api/upload?path=${encodeURIComponent(targetPath)}`);
-    xhr.setRequestHeader("Accept", "application/json");
-    xhr.setRequestHeader("X-CSRF-Token", state.csrf);
-    xhr.responseType = "json";
-    xhr.upload.addEventListener("progress", (event) => {
-      if (!event.lengthComputable) return;
-      const percent = Math.round(event.loaded / event.total * 100);
-      $("uploadProgressFill").style.width = `${percent}%`;
-      $("uploadPercent").textContent = `${percent}%`;
-    });
-    xhr.addEventListener("load", async () => {
-      const data = xhr.response || {};
-      if (xhr.status === 401) showLogin();
-      if (data.saved?.length) toast(t("uploaded", { count: data.saved.length }));
-      if (data.errors?.length || xhr.status >= 400) {
-        const firstError = data.errors?.[0]?.error || data.error;
-        toast(firstError === "exists" ? t("exists") : errorText(new ApiError(firstError, xhr.status, data)), "error");
-      }
-      if (data.saved?.length) {
-        if (typeof isFarMode === "function" && isFarMode()) await refreshFarPanels();
-        else await loadFiles(state.path);
-      }
-      resolve();
-    });
-    xhr.addEventListener("error", () => {
-      toast(t("networkError"), "error");
-      resolve();
-    });
-    xhr.addEventListener("loadend", () => {
-      state.uploading = false;
-      $("uploadProgress").hidden = true;
-      $("filePicker").value = "";
-    });
-    xhr.send(form);
-  });
-}
-
 let pdfjsPromise = null;
 let pdfResizeTimer = null;
 
@@ -1396,7 +1345,7 @@ function bindEvents() {
     if (!event.dataTransfer.files.length) return;
     event.preventDefault();
     $("dropOverlay").hidden = true;
-    await uploadFiles(event.dataTransfer.files);
+    await uploadDroppedItems(event.dataTransfer);
   });
   $("btnMenu").addEventListener("click", () => {
     $("sidebar").classList.add("open");

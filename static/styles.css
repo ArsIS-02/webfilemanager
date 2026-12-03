@@ -1154,24 +1154,127 @@ html[data-theme="dark"] .button.primary {
 }
 
 .upload-progress {
-  width: min(420px, calc(100% - 32px));
-  padding: 13px 16px;
+  width: min(480px, calc(100vw - 32px));
+  max-height: min(520px, calc(100dvh - 32px));
+  padding: 14px 16px;
   border: 1px solid var(--border);
   border-radius: 11px;
   background: var(--panel);
   box-shadow: var(--shadow);
-  position: absolute;
+  position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 20;
+  z-index: 220;
+  overflow: auto;
 }
 
 .upload-progress-heading {
   margin-bottom: 9px;
   display: flex;
   justify-content: space-between;
+  gap: 12px;
   font-size: 12px;
   font-weight: 600;
+}
+
+.upload-progress-heading > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-stats {
+  margin-top: 6px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.upload-list {
+  max-height: 210px;
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  overflow: auto;
+}
+
+.upload-row {
+  min-height: 48px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.upload-row:last-child {
+  border-bottom: 0;
+}
+
+.upload-row > .icon {
+  color: var(--muted);
+}
+
+.upload-row.done > .icon {
+  color: var(--success);
+}
+
+.upload-row.error > .icon {
+  color: var(--danger);
+}
+
+.upload-row-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.upload-row-name,
+.upload-row-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-row-name {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.upload-row-status {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.upload-row.error .upload-row-status {
+  color: var(--danger);
+}
+
+.upload-actions,
+.upload-conflict-actions {
+  margin-top: 11px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.upload-conflict-name {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.upload-conflict-all {
+  margin-top: 16px;
+}
+
+@media (max-width: 480px) {
+  .upload-progress {
+    width: calc(100vw - 24px);
+    right: 12px;
+    bottom: 12px;
+  }
 }
 
 .toast-container {

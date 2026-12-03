@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>WebFileManager</title>
-  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='features.js') }}" defer></script>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico', v='3.2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='3.2') }}">
+  <script src="{{ url_for('static', filename='app.js', v='3.2') }}" defer></script>
+  <script src="{{ url_for('static', filename='features.js', v='3.2') }}" defer></script>
+  <script src="{{ url_for('static', filename='uploads.js', v='3.2') }}" defer></script>
 </head>
 <body>
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -50,6 +51,8 @@
     <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 5H5a2 2 0 0 0-2 2v13h14v-4M9 3h6v4H9Z"/><path d="M13 12h8m-4-4 4 4-4 4"/></symbol>
     <symbol id="i-panels" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13.5v-3l-2-.7a7 7 0 0 0-.7-1.7l.9-1.9-2.1-2.1-1.9.9a7 7 0 0 0-1.7-.7l-.7-2h-3l-.7 2a7 7 0 0 0-1.7.7l-1.9-.9-2.1 2.1.9 1.9a7 7 0 0 0-.7 1.7l-2 .7v3l2 .7a7 7 0 0 0 .7 1.7l-.9 1.9 2.1 2.1 1.9-.9a7 7 0 0 0 1.7.7l.7 2h3l.7-2a7 7 0 0 0 1.7-.7l1.9.9 2.1-2.1-.9-1.9a7 7 0 0 0 .7-1.7Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
   </svg>
 
   <section class="login-screen" id="loginScreen">
@@ -105,6 +108,7 @@
       <aside class="sidebar" id="sidebar">
         <div class="sidebar-actions">
           <button class="button primary" id="btnUpload" type="button"><svg class="icon"><use href="#i-upload"></use></svg><span data-i18n="upload">Загрузить</span></button>
+          <button class="button secondary" id="btnUploadFolder" type="button"><svg class="icon"><use href="#i-folder"></use></svg><span data-i18n="uploadFolder">Загрузить папку</span></button>
           <button class="button secondary" id="btnNewFolder" type="button"><svg class="icon"><use href="#i-folder-plus"></use></svg><span data-i18n="newFolder">Новая папка</span></button>
         </div>
         <nav class="sidebar-nav" aria-label="Storage">
@@ -126,7 +130,7 @@
             <div class="storage-track"><div class="storage-fill" id="storageFill"></div></div>
             <p class="muted small" id="storageText">—</p>
           </div>
-          <p class="version">WebFileManager 3.1</p>
+          <p class="version">WebFileManager 3.2</p>
         </div>
       </aside>
       <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close menu" hidden></button>
@@ -176,6 +180,14 @@
           <div class="upload-progress" id="uploadProgress" hidden>
             <div class="upload-progress-heading"><span id="uploadLabel" data-i18n="uploading">Загрузка…</span><span id="uploadPercent">0%</span></div>
             <div class="storage-track"><div class="storage-fill" id="uploadProgressFill"></div></div>
+            <div class="upload-stats"><span id="uploadSpeed">—</span><span id="uploadEta"></span></div>
+            <div class="upload-list" id="uploadList"></div>
+            <div class="upload-actions">
+              <button class="button compact secondary" id="btnPauseUploads" type="button"><svg class="icon"><use href="#i-pause"></use></svg><span data-i18n="pause">Пауза</span></button>
+              <button class="button compact secondary" id="btnRetryUploads" type="button" hidden><svg class="icon"><use href="#i-refresh"></use></svg><span data-i18n="retry">Повторить</span></button>
+              <span class="status-spacer"></span>
+              <button class="button compact secondary" id="btnCancelUploads" type="button" data-i18n="cancelAll">Отменить всё</button>
+            </div>
           </div>
         </section>
 
@@ -311,7 +323,24 @@
     </section>
   </div>
 
+  <div class="modal-backdrop" id="uploadConflictModal" hidden>
+    <section class="modal small-modal" role="dialog" aria-modal="true" aria-labelledby="uploadConflictTitle">
+      <header class="modal-header"><h2 id="uploadConflictTitle" data-i18n="uploadConflictTitle">Файл уже существует</h2></header>
+      <div class="modal-body">
+        <p id="uploadConflictName" class="upload-conflict-name"></p>
+        <p class="form-hint" data-i18n="uploadConflictHint">Выберите действие с новым файлом.</p>
+        <label class="setting-row upload-conflict-all"><span data-i18n="applyToAll">Применить ко всем совпадениям</span><input id="uploadConflictAll" type="checkbox"></label>
+      </div>
+      <footer class="modal-footer upload-conflict-actions">
+        <button class="button secondary" type="button" data-upload-conflict="skip" data-i18n="skip">Пропустить</button>
+        <button class="button secondary" type="button" data-upload-conflict="rename" data-i18n="keepBoth">Сохранить оба</button>
+        <button class="button danger" type="button" data-upload-conflict="overwrite" data-i18n="overwrite">Заменить</button>
+      </footer>
+    </section>
+  </div>
+
   <input id="filePicker" type="file" multiple hidden>
+  <input id="folderPicker" type="file" webkitdirectory directory multiple hidden>
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 </body>
 </html>
